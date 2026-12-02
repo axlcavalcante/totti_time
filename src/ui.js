@@ -109,18 +109,21 @@ var MR = window.MR = window.MR || {};
     for (i = 0; i <= Math.round(n * 0.4); i++) { ctx.fillRect(cx + i - (t >> 1), cy - i - (t >> 1), t, t); }
   }
 
-  // Dropdown box: "[ text  v ]". Disabled boxes are greyed by drawButton.
-  function drawDropdown(ctx, b, text) {
-    var s = b.labelScale || 2, ah = 3, ax, ay, i, label = b.label;
+  // Arrow button (move a row up/down): bevelled face + a pixel triangle,
+  // drawn with fillRect rows only. dir: -1 = up, +1 = down.
+  function drawArrow(ctx, b, dir) {
+    var label = b.label, n, cx, top, i, y;
     b.label = '';
     drawButton(ctx, b);
     b.label = label;
-    ax = b.x + b.w - 11;
-    ay = Math.round(b.y + b.h / 2 - 1);
-    MR.font.drawCaps(ctx, text, b.x + Math.round((b.w - 12 - (MR.font.measure(text, s) - s)) / 2),
-      Math.round(b.y + (b.h - MR.font.CAP_H * s) / 2), b.enabled ? 'white' : 'grey', s);
-    ctx.fillStyle = b.enabled ? C.bevelLight : C.panelLine;
-    for (i = 0; i < ah; i++) { ctx.fillRect(ax + i, ay + i, (ah - i) * 2 - 1, 1); }
+    n = Math.max(3, Math.min(8, Math.floor((b.w - 6) / 2), Math.floor(b.h / 3)));   // triangle rows
+    cx = b.x + Math.floor(b.w / 2) + (b.pressed ? 1 : 0);
+    top = b.y + Math.round((b.h - n) / 2) + (b.pressed ? 1 : 0);
+    ctx.fillStyle = b.enabled ? '#fff' : C.panelLine;
+    for (i = 0; i < n; i++) {
+      y = dir < 0 ? top + i : top + n - 1 - i;         // tip at the top for up
+      ctx.fillRect(cx - i - 1, y, i * 2 + 2, 1);
+    }
   }
 
   // Small speaker icon button (sound ON/OFF).
@@ -195,7 +198,7 @@ var MR = window.MR = window.MR || {};
     drawButton: drawButton,
     drawPanel: drawPanel,
     drawCheckbox: drawCheckbox,
-    drawDropdown: drawDropdown,
+    drawArrow: drawArrow,
     drawSpeaker: drawSpeaker,
     drawTimeBar: drawTimeBar,
     barColor: barColor,

@@ -16,7 +16,7 @@ It is built to run on **very old hardware**: Chrome on Android 4.4 (KitKat), in 
 
 ## How it works
 
-1. **Set up the morning.** On the options screen, choose the time for each step (30 s to 20 min, in 30 s steps), **tick the scenes** you want and set **their order** with the numbered boxes. Everything is remembered for next time.
+1. **Set up the morning.** On the options screen, choose the time for each step (30 s to 20 min, in 30 s steps), **tick the scenes** you want and set **their order** with the up/down arrows (the list reads top to bottom in play order; unticked scenes sink to the bottom). Everything is remembered for next time.
 2. **Each scene starts with a title card**, then the timer runs. The animation slowly speeds up in the second half.
 3. **Sounds:** a soft bell rings when half of the time is gone, a "hurry up" jingle plays when 10% is left, and a "level cleared" tune plays when STOP is pressed.
 4. **Red alert:** in the last seconds the whole screen turns red with a gentle pulse, and the kid looks worried.
@@ -53,6 +53,17 @@ There is nothing to install or build. Either:
   ```
 
   Any static host works too (GitHub Pages, a NAS, and so on).
+
+- **Run it in Docker.** The `Dockerfile` clones this repo from GitHub into an nginx image:
+
+  ```sh
+  docker build -t totti-time .                               # main branch
+  docker build --build-arg BRANCH=my-branch -t totti-time .  # or another branch
+  docker run -d -p 8080:80 --name totti-time totti-time
+  # then open http://localhost:8080, or http://<your-computer-ip>:8080 on the device
+  ```
+
+  It serves what is pushed on GitHub, not your local changes. Add `--no-cache` to the build to pick up new commits.
 
 ### On the kid's device
 
@@ -117,7 +128,7 @@ src/scenes/*.js       shower, dressing, breakfast, teeth, shoes, end
 src/weather.js        live sky data (Open-Meteo, offline fallback)
 src/sky.js            draws the sky in the windows
 src/lighting.js       time-of-day / weather lighting for the end screen
-src/ui.js             buttons, checkbox, dropdown, time bar
+src/ui.js             buttons, checkbox, arrows, time bar
 src/sound.js          notification sounds (plays the files in sounds/)
 src/states.js         state machine: options, title, scene, great job, game over, end
 src/testmode.js       test mode
