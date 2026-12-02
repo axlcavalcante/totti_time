@@ -208,6 +208,9 @@ MR.scenes = MR.scenes || {};
   }
 
   function init() {
+    // init() runs again when the hero changes (MR.character.setSkin):
+    // start from empty caches so no frame of the previous hero is left.
+    steps = []; stepDur = [];
     var back, front, fl, i;
     S = MR.config.END.KID_SCALE;
     back = MR.sprites.createCanvas(W, H);

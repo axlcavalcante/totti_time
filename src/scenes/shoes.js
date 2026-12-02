@@ -208,6 +208,9 @@ MR.scenes = MR.scenes || {};
   // ------------------------------------------------------------ init/render
 
   function init() {
+    // init() runs again when the hero changes (MR.character.setSkin):
+    // start from empty caches so no frame of the previous hero is left.
+    props = {}; cat = {}; steps = []; worried = []; stepDur = [];
     var kid = MR.character.colorMap(), back, i;   // the hero's colors, for the shoes on the floor
     S = MR.config.SHOES.KID_SCALE;
     FLOOR_Y = MR.config.SHOES.FLOOR_Y;

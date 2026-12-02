@@ -230,6 +230,9 @@ MR.scenes = MR.scenes || {};
   // ------------------------------------------------------------ init/render
 
   function init() {
+    // init() runs again when the hero changes (MR.character.setSkin):
+    // start from empty caches so no frame of the previous hero is left.
+    props = {}; steps = []; worried = []; stepDur = [];
     var back, front, i, k, g, gctx;
     S = MR.config.BREAKFAST.KID_SCALE;
     PS = Math.max(1, S - 1);

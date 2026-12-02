@@ -173,6 +173,7 @@ The scene names below are defaults in `config.js` and are easy to rename or tran
 - `tools/character-preview.html`: every part, overlay and pose at 4x, with dev warnings on.
 - `tools/sound-preview.html`: plays each file in `sounds/` through `MR.sound` (works even when sound is switched off).
 - `tools/make-sounds.py`: rewrites the default sound files.
+- `tools/character-check.html`: switches heroes like a player (taps the real < > buttons, revisits heroes) and pixel-compares every scene, the red alert, test mode, GREAT JOB, GAME OVER and ALL DONE with clean per-hero references. Prints PASS/FAIL (headless: `--dump-dom`) and a contact sheet. Run it after touching skins or a scene's `init()`: `init()` must rebuild its caches from empty, because it runs again when the hero changes.
 - `tools/scene-strip.html?scene=<id>&t=0,500,...&red=1`: a filmstrip of one scene at the given animation-clock times. Add `&sky=<kind>&tod=<phase>` to force a window-sky look. It also works with headless Chrome `--screenshot` when no browser is attached.
 
 ## Test mode (`src/testmode.js`)

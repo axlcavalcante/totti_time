@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Character check</title>
+<style>body{margin:0;background:#222;color:#ddd;font:12px monospace}iframe{position:absolute;left:-2000px;width:400px;height:720px;border:0}pre{margin:8px}</style></head>
+<body>
+<pre id="out">running...</pre>
+<canvas id="sheet"></canvas>
+<script>
+// Dev only: checks that the RIGHT hero is drawn after switching heroes.
+// One iframe of the game is used like a player would: on OPTIONS it taps the
+// real < > buttons, then opens every screen (the scenes the way the game
+// enters them, GREAT JOB, GAME OVER, ALL DONE, test mode), goes back,
+// switches, and so on, revisiting heroes that were already used. Every
+// frame is compared pixel by pixel with clean reference frames rendered by
+// one fresh iframe per hero. PASS = the closest reference is the expected
+// hero and it matches (a small tolerance covers the real-time kitchen clock).
+// Run: open tools/character-check.html (or headless Chrome --dump-dom).
+(function () {
+  var GAME = '../index.html?sky=clear&tod=day';    // fixed sky: no live weather
+  var W = 256, H = 480, VBASE = 1e7, TOL = 0.002;  // tolerance: share of pixels
+  var HEROES = ['boy', 'girl', 'alien', 'rex', 'teddy'];
+  var RUN = ['boy', 'girl', 'rex', 'boy', 'alien', 'teddy', 'girl', 'rex'];   // revisits on purpose
+  var SHOTS = [
+    { name: 'shower',          scene: 0, t: 1000 },
+    { name: 'shower red',      scene: 0, t: 9000, red: true },
+    { name: 'dressing',        scene: 1, t: 1000 },
+    { name: 'dressing sit',    scene: 1, t: 14000 },
+    { name: 'breakfast',       scene: 2, t: 1000 },
+    { name: 'teeth red',       scene: 3, t: 1000, red: true },
+    { name: 'shoes',           scene: 4, t: 1000 },
+    { name: 'shoes crouch',    scene: 4, t: 5000 },
+    { name: 'test mode shoes', test: 4, t: 1000 },
+    { name: 'GREAT JOB',       state: 'sceneDone', params: { index: 0 }, t: 1500 },
+    { name: 'GAME OVER',       state: 'gameover', params: { index: 0 }, t: 2000 },
+    { name: 'ALL DONE',        state: 'end', params: {}, t: 3000 }
+  ];
+  var out = document.getElementById('out'), lines = [], refs = {}, results = [], app, taps = null;
+
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+
+  function loadFrame(cb) {
+    var f = document.createElement('iframe');
+    f.src = GAME;
+    f.onload = function () { setTimeout(function () { cb(f.contentWindow); }, 300); };
+    document.body.appendChild(f);
+  }
+
+  // Renders one shot in a game window (w) and returns a canvas.
+  function capture(w, shot) {
+    var M = w.MR, c = document.createElement('canvas'), ctx, real = M.now, id;
+    c.width = W; c.height = shot.state ? H : 224;
+    ctx = c.getContext('2d');
+    if (shot.scene !== undefined) {
+      id = M.config.SCENES[shot.scene].id;
+      M.states.go('scene', { index: shot.scene });          // the game's own entry (init when not ready)
+      M.scenes[id].render(ctx, shot.t, { red: !!shot.red });
+      M.states.go('options');
+    } else if (shot.test !== undefined) {
+      M.states.go('testMenu');
+      M.states.go('testView', { entry: { kind: 'scene', index: shot.test } });   // test mode's entry path
+      id = M.config.SCENES[shot.test].id;
+      M.scenes[id].render(ctx, shot.t, { red: false });
+      M.states.go('options');
+    } else {
+      M.now = function () { return VBASE; };
+      try {
+        M.states.go(shot.state, shot.params);
+        M.states.layout(W, H, { minTouch: 22 });
+        M.now = function () { return VBASE + shot.t; };
+        M.states.render(ctx, W, H);
+      } finally { M.now = real; }
+      M.states.go('options');
+    }
+    return c;
+  }
+
+  function diff(a, b) {
+    var da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data,
+      db = b.getContext('2d').getImageData(0, 0, b.width, b.height).data, n = 0, i;
+    for (i = 0; i < da.length; i += 4) {
+      if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) { n++; }
+    }
+    return n / (da.length / 4);
+  }
+
+  // Finds the hero picker arrows by tapping like a player (once).
+  function findArrows(M) {
+    var x, y, b;
+    function tap(px, py) { M.states.pointerDown(px, py, M.now()); M.states.pointerUp(px, py, M.now()); }
+    M.states.go('options');
+    taps = { prev: null, next: null };
+    for (y = 0; y < 160 && !taps.prev; y += 4) {
+      b = M.character.getSkin(); tap(10, y);
+      if (M.character.getSkin() !== b) { taps.prev = [10, y]; }
+    }
+    for (x = 30; x < 160 && taps.prev && !taps.next; x += 2) {
+      b = M.character.getSkin(); tap(x, taps.prev[1]);
+      if (M.character.getSkin() !== b) { taps.next = [x, taps.prev[1]]; }
+    }
+    taps.tap = tap;
+  }
+
+  // Taps < or > (whichever is shorter) until the target hero is on stage.
+  function pickHero(M, id) {
+    var guard = 0, at, to, n = HEROES.length, p;
+    M.states.go('options');
+    while (M.character.getSkin() !== id && guard++ < 10) {
+      at = HEROES.indexOf(M.character.getSkin()); to = HEROES.indexOf(id);
+      p = ((to - at + n) % n) <= n / 2 ? taps.next : taps.prev;
+      taps.tap(p[0], p[1]);
+    }
+    return M.character.getSkin() === id;
+  }
+
+  function buildRefs(i, done) {
+    if (i >= HEROES.length) { done(); return; }
+    loadFrame(function (w) {
+      w.MR.character.setSkin(HEROES[i]);                  // a clean start with this hero
+      refs[HEROES[i]] = SHOTS.map(function (s) { return capture(w, s); });
+      buildRefs(i + 1, done);
+    });
+  }
+
+  function runApp() {
+    loadFrame(function (w) {
+      var M = w.MR, fails = 0, total = 0;
+      app = w;
+      findArrows(M);
+      log('arrows found: prev ' + taps.prev + ' next ' + taps.next);
+      RUN.forEach(function (hero, step) {
+        var ok = pickHero(M, hero);
+        log('\n#' + (step + 1) + ' switch to ' + hero + (ok ? '' : '  (could not select!)') +
+          '  saved=' + w.localStorage.getItem('MR.character.v1'));
+        SHOTS.forEach(function (s, k) {
+          var c = capture(w, s), best = null, bestD = 2, dExp = diff(c, refs[hero][k]), pass;
+          HEROES.forEach(function (h) { var d = diff(c, refs[h][k]); if (d < bestD) { bestD = d; best = h; } });
+          pass = ok && best === hero && dExp <= TOL;
+          total++; if (!pass) { fails++; }
+          results.push({ label: '#' + (step + 1) + ' ' + hero + ' / ' + s.name, canvas: c, pass: pass });
+          log('  ' + (pass ? 'PASS' : 'FAIL') + '  ' + s.name + '  looks like: ' + best +
+            '  diff vs ' + hero + ': ' + (dExp * 100).toFixed(2) + '%');
+        });
+      });
+      log('\n' + (fails ? 'FAILED ' + fails + ' of ' + total : 'ALL ' + total + ' PASS'));
+      drawSheet();
+    });
+  }
+
+  // Contact sheet: every captured frame (scaled down), red frame = FAIL.
+  function drawSheet() {
+    var cols = SHOTS.length, cw = 128, ch = 120, s = document.getElementById('sheet'), x;
+    s.width = cols * cw; s.height = Math.ceil(results.length / cols) * (ch + 12);
+    x = s.getContext('2d');
+    x.fillStyle = '#222'; x.fillRect(0, 0, s.width, s.height);
+    x.font = '9px monospace';
+    results.forEach(function (r, i) {
+      var cx = (i % cols) * cw, cy = Math.floor(i / cols) * (ch + 12), sc = Math.min((cw - 4) / r.canvas.width, ch / r.canvas.height);
+      x.drawImage(r.canvas, cx + 2, cy + 10, r.canvas.width * sc, r.canvas.height * sc);
+      x.fillStyle = r.pass ? '#8f8' : '#f55';
+      x.fillText(r.label, cx + 2, cy + 8);
+    });
+  }
+
+  buildRefs(0, runApp);
+}());
+</script>
+</body></html>
