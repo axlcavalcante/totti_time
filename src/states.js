@@ -189,15 +189,13 @@ var MR = window.MR = window.MR || {};
   var MARGIN = 4, ROW_GAP = 2, ROW_PAD = 3, LABEL_H = 8, FLOOR_H = 3;
   var DIGIT_SCALE = 2;
 
-  var DD_W = 34, STEP_GAP = 6;  // order dropdown width, stepper spacing
+  var ARROW_W = 22, ARROW_GAP = 2, STEP_GAP = 6;  // up/down arrow buttons, stepper spacing
 
   var durations = [];
   var playlist = null;    // { on: [bool per scene], order: [scene indices] }
-  var rows = [];          // [{ check, order, minus, plus, y, h, ctrlY, ctrlH }]
+  var rows = [];          // per scene index: { check, up, down, minus, plus, y, h, ctrlY, ctrlH }
   var buttons = [];       // all buttons, for hit-testing
   var startBtn = null, testBtn = null, soundBtn = null;
-  var popup = null;       // open order list: { row, x, y, w, h }
-  var popupBtns = [];     // its items "1".."n" (only the first order.length used)
   var active = null;      // button currently held
   var nextRepeat = 0, holdStart = 0;
 
@@ -248,62 +246,52 @@ var MR = window.MR = window.MR || {};
 
   // ----- values
 
+  // Arrows only where a move is possible: checked rows, no up on the first
+  // one, no down on the last one (so a single checked scene has none).
+  // Disabled buttons are skipped by ui.hitTest and not drawn.
   function refreshEnabled() {
-    var i;
+    var i, pos, n = playlist.order.length;
     for (i = 0; i < rows.length; i++) {
+      pos = playlist.order.indexOf(i);
       rows[i].minus.enabled = durations[i] > cfg.MIN_SEC;
       rows[i].plus.enabled = durations[i] < cfg.MAX_SEC;
-      rows[i].order.enabled = playlist.on[i];
+      rows[i].up.enabled = pos > 0;
+      rows[i].down.enabled = pos >= 0 && pos < n - 1;
     }
-    startBtn.enabled = playlist.order.length > 0;
+    startBtn.enabled = n > 0;
   }
 
-  // ----- playlist (checkbox = play this scene, dropdown = its place)
+  // ----- playlist (checkbox = play this scene, arrows = its place)
+
+  // Rows top to bottom: the checked scenes in play order, then the
+  // unchecked ones (greyed) in config order.
+  function displayOrder() {
+    var out = playlist.order.slice(), i;
+    for (i = 0; i < cfg.SCENES.length; i++) { if (!playlist.on[i]) { out.push(i); } }
+    return out;
+  }
 
   function savePlaylist() {
     MR.settings.savePlaylist(playlist);
     refreshEnabled();
+    placeRows();
     MR.states.invalidate();
   }
 
   function toggle(i) {
     var at = playlist.order.indexOf(i);
     playlist.on[i] = !playlist.on[i];
-    if (!playlist.on[i] && at >= 0) { playlist.order.splice(at, 1); }   // others close the gap
-    if (playlist.on[i] && at < 0) { playlist.order.push(i); }           // goes last
+    if (!playlist.on[i] && at >= 0) { playlist.order.splice(at, 1); }   // sinks to the bottom
+    if (playlist.on[i] && at < 0) { playlist.order.push(i); }           // last checked row
     savePlaylist();
   }
 
-  function layoutPopup() {
-    var r = rows[popup.row], n = playlist.order.length, itemH = r.ctrlH, j, y;
-    popup.w = r.order.w;
-    popup.h = n * itemH;
-    popup.x = r.order.x;
-    y = r.order.y + r.order.h;
-    if (y + popup.h > L.h) { y = r.order.y - popup.h; }          // no room below: open upward
-    popup.y = Math.max(0, Math.min(L.h - popup.h, y));
-    for (j = 0; j < popupBtns.length; j++) {
-      popupBtns[j].enabled = j < n;
-      popupBtns[j].pressed = false;
-      popupBtns[j].style = playlist.order[j] === popup.row ? 'start' : 'normal';
-      ui.setRect(popupBtns[j], popup.x, popup.y + j * itemH, popup.w, itemH);
-    }
-  }
-
-  function openPopup(i) {
-    if (!playlist.on[i] || !L) { return; }
-    popup = { row: i };
-    layoutPopup();
-    MR.states.invalidate();
-  }
-
-  // Moves the open row's scene to place m (1-based); the others shift.
-  function choose(m) {
-    var i = popup.row, at = playlist.order.indexOf(i);
-    popup = null;
-    if (at < 0) { return; }
-    playlist.order.splice(at, 1);
-    playlist.order.splice(m - 1, 0, i);
+  // Swaps scene i with its neighbour above (dir -1) or below (dir +1).
+  function move(i, dir) {
+    var at = playlist.order.indexOf(i), to = at + dir;
+    if (at < 0 || to < 0 || to >= playlist.order.length) { return; }
+    playlist.order[at] = playlist.order[to];
+    playlist.order[to] = i;
     savePlaylist();
   }
 
@@ -333,24 +321,20 @@ var MR = window.MR = window.MR || {};
     function checkbox(index) {
       return ui.button({ onPress: function () { toggle(index); } });
     }
-    function dropdown(index) {
-      return ui.button({ labelScale: 2, onPress: function () { openPopup(index); } });
-    }
-    function item(m) {
-      return ui.button({ label: String(m), labelScale: 2, onPress: function () { choose(m); } });
+    function arrow(index, dir) {
+      return ui.button({ onPress: function () { move(index, dir); } });
     }
     rows = [];
     buttons = [];
-    popupBtns = [];
     for (i = 0; i < cfg.SCENES.length; i++) {
       rows.push({
         check: checkbox(i),
-        order: dropdown(i),
+        up: arrow(i, -1),
+        down: arrow(i, 1),
         minus: stepper(i, -cfg.STEP_SEC, '-'),
         plus: stepper(i, cfg.STEP_SEC, '+')
       });
-      buttons.push(rows[i].check, rows[i].order, rows[i].minus, rows[i].plus);
-      popupBtns.push(item(i + 1));
+      buttons.push(rows[i].check, rows[i].up, rows[i].down, rows[i].minus, rows[i].plus);
     }
     startBtn = ui.button({
       label: 'START', style: 'start',
@@ -400,8 +384,8 @@ var MR = window.MR = window.MR || {};
 
   function layout(w, h, metrics) {
     var s = sizes(metrics), n = cfg.SCENES.length, kid = kidSize(),
-      spare = h - minHeight(metrics), kidScale = 1, grow, gap, y, i, r,
-      btnW, digitsW, ctrlW, cx, panelW = w - MARGIN * 2, cbX, ddX, stepX, stepW;
+      spare = h - minHeight(metrics), kidScale = 1, grow, gap, y,
+      btnW, digitsW, ctrlW, cx, panelW = w - MARGIN * 2, cbX, arX, stepX, stepW;
 
     // Spend spare height on: a 2x kid, then taller rows, then even gaps.
     if (spare >= kid.h + 8) { kidScale = 2; spare -= kid.h; s.headerH += kid.h; }
@@ -423,32 +407,25 @@ var MR = window.MR = window.MR || {};
     L.textX = L.kidRect.x + L.kidRect.w + 4;
     y += s.headerH + MARGIN + gap;
 
-    // [x] [n v]   [-] mm:ss [+]   (checkbox, order dropdown, steppers)
+    // [x] [^][v]   [-] mm:ss [+]   (checkbox, move arrows, steppers)
     cbX = MARGIN + 4;
-    ddX = cbX + s.ctrlH + 4;
-    stepX = ddX + DD_W + 6;
+    arX = cbX + s.ctrlH + 4;
+    stepX = arX + ARROW_W * 2 + ARROW_GAP + 6;
     stepW = MARGIN + panelW - 4 - stepX;
     digitsW = font.measure('00:00', DIGIT_SCALE) - DIGIT_SCALE;
     btnW = Math.min(Math.max(s.ctrlH + 8, 40), Math.floor((stepW - digitsW - STEP_GAP * 2) / 2));
     ctrlW = btnW * 2 + digitsW + STEP_GAP * 2;
     cx = stepX + Math.floor((stepW - ctrlW) / 2);
-    for (i = 0; i < n; i++) {
-      r = rows[i];
-      r.y = y;
-      r.h = s.rowH;
-      r.ctrlY = y + ROW_PAD + LABEL_H + ROW_PAD;
-      r.ctrlH = s.ctrlH;
-      // the whole left column toggles; the square sits beside the steppers
-      ui.setRect(r.check, MARGIN, y, cbX - MARGIN + s.ctrlH + 2, s.rowH);
-      r.check.box = { x: cbX, y: r.ctrlY, w: s.ctrlH, h: s.ctrlH };
-      ui.setRect(r.order, ddX, r.ctrlY, DD_W, s.ctrlH);
-      ui.setRect(r.minus, cx, r.ctrlY, btnW, s.ctrlH);
-      ui.setRect(r.plus, cx + ctrlW - btnW, r.ctrlY, btnW, s.ctrlH);
-      r.digitsX = cx + btnW + STEP_GAP;
-      r.digitsY = r.ctrlY + Math.round((s.ctrlH - font.CAP_H * DIGIT_SCALE) / 2);
-      y += s.rowH + ROW_GAP;
-    }
-    y += MARGIN - ROW_GAP + gap;
+    L.rowsY = y;
+    L.rowH = s.rowH;
+    L.ctrlH = s.ctrlH;
+    L.cbX = cbX;
+    L.arX = arX;
+    L.cx = cx;
+    L.btnW = btnW;
+    L.ctrlW = ctrlW;
+    placeRows();
+    y += n * (s.rowH + ROW_GAP) + MARGIN - ROW_GAP + gap;
     L.panelX = MARGIN;
     L.panelW = panelW;
     L.totalY = y + 2;
@@ -457,7 +434,32 @@ var MR = window.MR = window.MR || {};
     startBtn.labelScale = s.startH >= 40 ? 3 : 2;
     ui.setRect(testBtn, w - MARGIN - 66, L.floorY - 22, 66, 19);
     ui.setRect(soundBtn, cfg.SHOW_TEST_BUTTON ? testBtn.x - 3 - 26 : w - MARGIN - 26, L.floorY - 22, 26, 19);
-    if (popup) { layoutPopup(); }
+  }
+
+  // Puts each scene's row in its display slot (play order, unchecked last).
+  // Re-run after every toggle / move so the rows jump to their new place.
+  function placeRows() {
+    var order, slot, r, y, ctrlH;
+    if (!L || !playlist) { return; }
+    order = displayOrder();
+    ctrlH = L.ctrlH;
+    for (slot = 0; slot < order.length; slot++) {
+      r = rows[order[slot]];
+      y = L.rowsY + slot * (L.rowH + ROW_GAP);
+      r.y = y;
+      r.h = L.rowH;
+      r.ctrlY = y + ROW_PAD + LABEL_H + ROW_PAD;
+      r.ctrlH = ctrlH;
+      // the whole left column toggles; the square sits beside the arrows
+      ui.setRect(r.check, MARGIN, y, L.cbX - MARGIN + ctrlH + 2, L.rowH);
+      r.check.box = { x: L.cbX, y: r.ctrlY, w: ctrlH, h: ctrlH };
+      ui.setRect(r.up, L.arX, r.ctrlY, ARROW_W, ctrlH);
+      ui.setRect(r.down, L.arX + ARROW_W + ARROW_GAP, r.ctrlY, ARROW_W, ctrlH);
+      ui.setRect(r.minus, L.cx, r.ctrlY, L.btnW, ctrlH);
+      ui.setRect(r.plus, L.cx + L.ctrlW - L.btnW, r.ctrlY, L.btnW, ctrlH);
+      r.digitsX = L.cx + L.btnW + STEP_GAP;
+      r.digitsY = r.ctrlY + Math.round((ctrlH - font.CAP_H * DIGIT_SCALE) / 2);
+    }
   }
 
   // ----- drawing
@@ -490,15 +492,18 @@ var MR = window.MR = window.MR || {};
     }
     font.drawCentered(ctx, 'SET THE TIMERS', sc, ty + font.CAP_H * titleScale + 6, 'dim', 1);
 
-    // One panel per scene: "SHOWER", then [x] [n v]  [-] mm:ss [+]
+    // One panel per scene: "1 SHOWER", then [x] [^][v]  [-] mm:ss [+]
+    // (rows are placed in play order by placeRows; unchecked ones are last)
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
       on = playlist.on[i];
       ui.drawPanel(ctx, L.panelX, r.y, L.panelW, r.h);
       label = cfg.SCENES[i].label;
+      if (on) { label = (playlist.order.indexOf(i) + 1) + ' ' + label; }
       font.drawCaps(ctx, label, L.panelX + 4, r.y + ROW_PAD + 1, on ? 'white' : 'grey', 1);
       ui.drawCheckbox(ctx, r.check, on);
-      ui.drawDropdown(ctx, r.order, on ? String(playlist.order.indexOf(i) + 1) : '-');
+      if (r.up.enabled) { ui.drawArrow(ctx, r.up, -1); }
+      if (r.down.enabled) { ui.drawArrow(ctx, r.down, 1); }
       ui.drawButton(ctx, r.minus);
       ui.drawButton(ctx, r.plus);
       font.drawCaps(ctx, ui.formatTime(durations[i]), r.digitsX, r.digitsY, on ? 'white' : 'dim', DIGIT_SCALE);
@@ -509,12 +514,6 @@ var MR = window.MR = window.MR || {};
     ui.drawButton(ctx, startBtn);
     ui.drawSpeaker(ctx, soundBtn, MR.sound.isEnabled());
     if (cfg.SHOW_TEST_BUTTON) { ui.drawButton(ctx, testBtn); }
-
-    // the open order list, on top of everything
-    if (popup) {
-      ui.drawPanel(ctx, popup.x - 2, popup.y - 2, popup.w + 4, popup.h + 4);
-      for (i = 0; i < playlist.order.length; i++) { ui.drawButton(ctx, popupBtns[i]); }
-    }
   }
 
   // ----- input
@@ -537,8 +536,8 @@ var MR = window.MR = window.MR || {};
       if (!rows.length) { buildButtons(); prebake(); }
       durations = MR.settings.load();
       playlist = MR.settings.loadPlaylist();
-      popup = null;
       refreshEnabled();
+      placeRows();
       active = null;
       t0 = now;
       poseKey = idleKey(now);
@@ -562,13 +561,7 @@ var MR = window.MR = window.MR || {};
     render: render,
 
     pointerDown: function (x, y, now) {
-      var b;
-      if (popup) {                         // the open list takes every tap
-        b = ui.hitTest(popupBtns, x, y);
-        if (!b) { popup = null; MR.states.invalidate(); return; }
-      } else {
-        b = ui.hitTest(buttons, x, y);
-      }
+      var b = ui.hitTest(buttons, x, y);
       if (L && !b && ui.contains(L.kidRect, x, y)) { waveStart = now; return; }
       if (!b) { return; }
       active = b;
