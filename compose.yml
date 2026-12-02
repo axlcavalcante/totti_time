@@ -1,0 +1,21 @@
+# Serves the game with nginx, built from a fresh clone of the GitHub repo
+# (see Dockerfile). It serves what is pushed on GitHub, not local edits.
+#
+#   docker compose up -d --build                      # main, on port 8080
+#   BRANCH=my-branch docker compose up -d --build     # another branch
+#   PORT=9000 docker compose up -d                    # another host port
+#   docker compose build --no-cache && docker compose up -d   # pick up new commits
+#   docker compose down                               # stop and remove
+#
+# Then open http://localhost:8080, or http://<computer-ip>:8080 on the phone.
+services:
+  totti-time:
+    build:
+      context: .
+      args:
+        BRANCH: ${BRANCH:-main}
+    image: totti-time
+    container_name: totti-time
+    ports:
+      - "${PORT:-8080}:80"
+    restart: unless-stopped

@@ -68,6 +68,15 @@ There is nothing to install or build. Either:
 
   It serves what is pushed on GitHub, not your local changes. Add `--no-cache` to the build to pick up new commits.
 
+  Or with **Docker Compose** (`compose.yml`; it restarts by itself after a reboot):
+
+  ```sh
+  docker compose up -d --build                     # main, on port 8080
+  BRANCH=my-branch PORT=9000 docker compose up -d --build
+  docker compose build --no-cache && docker compose up -d   # pick up new commits
+  docker compose down
+  ```
+
 ### On the kid's device
 
 - Use the device in **portrait** mode.
