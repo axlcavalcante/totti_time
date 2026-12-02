@@ -493,6 +493,188 @@ var MR = window.MR = window.MR || {};
     }
   }());
 
+  // ------------------------------------------------------------ skins
+  // The other heroes are skins of THIS rig, not separate models: a skin swaps
+  // colors (MR.palette.BODY_SKINS[id]), gives its own outfit color set
+  // (MR.palette.OUTFIT_COLORS[colors]) and may replace a few parts. Overrides
+  // keep the base part's size, pivot and named points, so every pose, prop,
+  // expression and tear anchor still lines up. Arms, legs and feet are only
+  // recolored, so props stay in the hands.
+
+  // Bottom rows (10-14) of the boy's chewing head: cheeks bulge out.
+  var PUFF_BOTTOM = ['.kscccsssscccSk.',
+                     '.ksccssssssccSk.',
+                     '..kssssssssSSk..',
+                     '...kkssssSSkk...',
+                     '.....kkkkkk.....'];
+
+  function head(data) {
+    return { pivot: [8, 15], points: { eyes: [5, 7], mouth: [6, 11], crown: [0, 0], top: [8, 0] }, data: data };
+  }
+
+  // Girl: the boy's face with long red hair that falls on both sides of the
+  // face down onto the shoulders (18 wide: one px past each side of the head).
+  var GIRL_HAIR_DRY = rows(
+    ['......kkkkkk......',
+     '....kkhhhhhhkk....',
+     '...khhhhhhhhhHk...',
+     '..khhhhhhhhhhHHk..',
+     '.kkhhhhhhhhhHHHkk.',
+     'khhhHhhhhhhhHHHbbk',
+     'khhHHhhHhhhHHHbbbk',
+     'khHHbHHb.HHb.HbbHk',
+     'khHbkbk..kb..kbHbk'],
+    ['khHb..........Hbbk', 'kHhb..........HHbk', 'khHb..........Hbbk', 'kHhb..........HHbk',
+     'khHb..........Hbbk', 'kHhb..........HHbk', 'khHb..........Hbbk', 'kHhb..........HHbk',
+     'khHb..........Hbbk', 'kHhb..........HHbk', 'khHb..........Hbbk'],
+    ['.khb..........bbk.',
+     '..k............k..']);
+
+  var GIRL_HAIR_WET = rows(
+    ['..................',
+     '.....kkkkkkkk.....',
+     '...kkHHHHhhHHkk...',
+     '..kHHHHHhhHHHHbk..',
+     '.kkHHHHHHHHHHbbkk.',
+     'kHHHHHHHHHHHHbbbbk',
+     'kbHbHHbHHbHHbbbbbk',
+     'kbHbkHk.kbHk.kbHbk',
+     'kbHb.k...k..k.Hbbk'],
+    rep(11, 'kbHb..........Hbbk'),
+    ['.kbb..........bbk.',
+     '..k............k..']);
+
+  // Alien: wide round dome, no ears, narrow chin. Antennae with ball tips.
+  var ALIEN_HEAD = ['...kkkkkkkkkk...',
+                    '..kssssssssssk..',
+                    '.kssssssssssSSk.',
+                    '.kssssssssssSSk.',
+                    'kssssssssssssSSk',
+                    'kssssssssssssSSk',
+                    'kssssssssssssSSk',
+                    'kssssssssssssSSk',
+                    '.kssssssssssSSk.',
+                    '.kssssssssssSSk.',
+                    '..ksccssssccSk..',
+                    '..kssssssssSSk..',
+                    '...kssssssSSk...',
+                    '....kksssSkk....',
+                    '......kkkk......'];
+  var ANTENNAE = ['..kkk......kkk..',
+                  '.khhHk....khhHk.',
+                  '.kHHbk....kHHbk.',
+                  '..kkk......kkk..',
+                  '...kHk....kHk...',
+                  '....kHk..kHk....',
+                  '.....kHkkHk.....'];
+
+  // T-rex: front view, brow ridges, nostrils, wide pale jaw with little
+  // teeth beside the mouth. Back spikes on the crown, and a tail.
+  var REX_HEAD = ['...kkkkkkkkkk...',
+                  '..kssssssssssk..',
+                  '.kssssssssssSSk.',
+                  '.kssssssssssSSk.',
+                  'kssssssssssssSSk',
+                  'ksssSSSssSSSsSSk',
+                  'kssssssssssssSSk',
+                  'kssssssssssssSSk',
+                  'kssssssssssssSSk',
+                  'kssssssssssssSSk',
+                  'ksssssdssdssSSSk',
+                  'kssssssssssssSSk',
+                  'kcwcwcccccwcwcck',
+                  '.kcccccccccccck.',
+                  '..kkkkkkkkkkkk..'];
+  var REX_PUFF = REX_HEAD.slice(0, 10).concat(
+                 ['kccsssdssdssccSk',
+                  'kcsssssssssscSSk'], REX_HEAD.slice(12));
+  var REX_SPIKES = ['.......kk.......',
+                    '...k..khhk..k...',
+                    '..khk.khHk.khk..',
+                    '..kHbkkHbkkHbk..'];
+  // Tails hang off the hips and are drawn first, so the legs hide their root.
+  var REX_TAIL_STAND = ['kkkkkkkk........',
+                        'ssssssssk.......',
+                        'sssssssssk......',
+                        'sssssssssSk.....',
+                        'SssssssssSSk....',
+                        'kSSssssssSSSk...',
+                        '.kkSSsssssSSSk..',
+                        '...kkSSssssSSk..',
+                        '.....kkSsssSSdk.',
+                        '.......kSsssSdk.',
+                        '........kSssSdk.',
+                        '.........kSsSdk.',
+                        '.........kSSddk.',
+                        '..........kSdk..',
+                        '...........kk...'];
+  var REX_TAIL_SIT = ['kkkkkkkk........',
+                      'ssssssssskk.....',
+                      'sssssssssSSkk...',
+                      'kSSssssssssSSkk.',
+                      '.kkkSSSsssssSSdk',
+                      '....kkkkSSSSddk.',
+                      '........kkkkkk..'];
+
+  // Teddy bear: round head, light muzzle with a dark nose, round ears.
+  var TEDDY_HEAD = rows(
+    ['....kkkkkkkk....',
+     '..kksssssssSkk..',
+     '.kssssssssssSSk.'],
+    rep(7, 'kssssssssssssSSk'),
+    ['ksssscckkccsssSk',
+     '.ksssccccccsSSk.',
+     '..kssccccccsSk..',
+     '...ksccccccSk...',
+     '....kkkkkkkk....']);
+  var TEDDY_PUFF = TEDDY_HEAD.slice(0, 11).concat(
+    ['ksssccccccsssSSk',
+     '.ksssccccccsSSk.',
+     '..kssccccccsSk..',
+     '...kkkkkkkkkk...']);
+  var TEDDY_EARS = ['.kkk........kkk.',
+                    'kscsk......kscSk',
+                    'kscsk......kscSk',
+                    'kssk........kSSk',
+                    '.kk..........kk.'];
+  var TEDDY_EARS_WET = ['................',
+                        '.kkk........kkk.',
+                        'kSSsk......kSSSk',
+                        'kSSk........kSSk',
+                        '.kk..........kk.'];
+
+  // parts: slot -> variant -> part (same format as PARTS). colors: outfit set.
+  var SKINS = {
+    boy: { colors: 'default', parts: {} },
+    girl: { colors: 'girl', parts: {
+      hair: { dry: { pivot: [1, 3], data: GIRL_HAIR_DRY }, wet: { pivot: [1, 3], data: GIRL_HAIR_WET } }
+    } },
+    alien: { colors: 'alien', parts: {
+      head: { base: head(ALIEN_HEAD), puff: head(ALIEN_HEAD.slice(0, 10).concat(PUFF_BOTTOM)) },
+      hair: { dry: { pivot: [0, 6], data: ANTENNAE }, wet: { pivot: [0, 6], data: ANTENNAE } }
+    } },
+    rex: { colors: 'rex', parts: {
+      head: { base: head(REX_HEAD), puff: head(REX_PUFF) },
+      hair: { dry: { pivot: [0, 3], data: REX_SPIKES }, wet: { pivot: [0, 3], data: REX_SPIKES } },
+      tail: { stand: { pivot: [0, 0], data: REX_TAIL_STAND }, sit: { pivot: [0, 0], data: REX_TAIL_SIT } }
+    } },
+    teddy: { colors: 'teddy', parts: {
+      head: { base: head(TEDDY_HEAD), puff: head(TEDDY_PUFF) },
+      hair: { dry: { pivot: [0, 3], data: TEDDY_EARS }, wet: { pivot: [0, 3], data: TEDDY_EARS_WET } }
+    } }
+  };
+
+  // Tail variant for each legs variant (no tail when the legs are hidden).
+  var TAIL_FOR_LEGS = { stand: 'stand', hop: 'stand', sit: 'sit', sitLiftL: 'sit', sitLiftR: 'sit', crouch: 'sit' };
+
+  var skin = 'boy';      // current hero (setSkin)
+
+  function partFor(skinId, slot, variant) {
+    var over = SKINS[skinId] && SKINS[skinId].parts[slot];
+    if (over && over[variant]) { return over[variant]; }
+    return PARTS[slot] && PARTS[slot][variant];
+  }
+
   // ------------------------------------------------------- clothing overlays
   // Same size and pivot as the base part variant they cover. '.' lets the
   // base part show through.
@@ -683,6 +865,7 @@ var MR = window.MR = window.MR || {};
   // Parents before children.
   var RIG = [
     { slot: 'legs',  parent: null },
+    { slot: 'tail',  parent: 'legs',  point: 'hips' },   // skins only (T-rex)
     { slot: 'feet',  parent: 'legs',  point: 'feet' },
     { slot: 'torso', parent: 'legs',  point: 'hips' },
     { slot: 'armL',  parent: 'torso', point: 'shoulderL' },
@@ -694,9 +877,9 @@ var MR = window.MR = window.MR || {};
   ];
 
   // Front view. A pose may pass its own `order` (e.g. side views).
-  var DRAW_ORDER = ['legs', 'feet', 'torso', 'armL', 'armR', 'head', 'eyes', 'mouth', 'hair'];
+  var DRAW_ORDER = ['tail', 'legs', 'feet', 'torso', 'armL', 'armR', 'head', 'eyes', 'mouth', 'hair'];
   // Hands in front of the head (scrubbing hair, hands on face...).
-  var ORDER_ARMS_FRONT = ['legs', 'feet', 'torso', 'head', 'eyes', 'mouth', 'hair', 'armL', 'armR'];
+  var ORDER_ARMS_FRONT = ['tail', 'legs', 'feet', 'torso', 'head', 'eyes', 'mouth', 'hair', 'armL', 'armR'];
 
   var OUTFITS = {
     // Shower/bath: no clothes; use with torso 'bath', legs 'hidden', feet null.
@@ -707,8 +890,9 @@ var MR = window.MR = window.MR || {};
   };
 
   var DEFAULT_POSE = {
+    skin: null,          // null = the current hero (setSkin)
     outfit: 'ready',
-    colors: null,        // null = outfit's color set
+    colors: null,        // null = outfit's color set (the hero's own for 'default')
     legs: 'stand',
     feet: 'bare',
     torso: 'vest',
@@ -718,6 +902,7 @@ var MR = window.MR = window.MR || {};
     eyes: 'open',
     mouth: 'smile',
     hair: 'dry',
+    tail: 'auto',        // 'auto' = follows the legs (TAIL_FOR_LEGS)
     offsets: null,       // { slot: [dx, dy] }, inherited by child parts
     order: null,
     clothes: null        // overrides the outfit's clothes list (dressing stages)
@@ -730,18 +915,23 @@ var MR = window.MR = window.MR || {};
     if (MR.config.DEV && window.console) { console.warn('MR.character: ' + msg); }
   }
 
-  function colorMap(colorsKey) {
-    var outfitColors = MR.palette.OUTFIT_COLORS[colorsKey];
+  // Color map of a hero (default: the current one) in an outfit color set
+  // (default: the hero's own). Scenes use it for loose clothes (pants on the
+  // bed, shoes on the floor) so they match what the hero wears.
+  function colorMap(colorsKey, skinId) {
+    var sk = SKINS[skinId] ? skinId : skin, outfitColors;
+    colorsKey = colorsKey || SKINS[sk].colors;
+    outfitColors = MR.palette.OUTFIT_COLORS[colorsKey];
     if (!outfitColors) {
       warn('unknown color set "' + colorsKey + '"');
       outfitColors = MR.palette.OUTFIT_COLORS['default'];
     }
-    return MR.palette.merge(MR.palette.CHARACTER_BODY, outfitColors);
+    return MR.palette.merge(MR.palette.CHARACTER_BODY, MR.palette.BODY_SKINS[sk] || {}, outfitColors);
   }
 
-  function sprite(cacheKey, data, colorsKey) {
-    var key = cacheKey + '|' + colorsKey;
-    if (!spriteCache[key]) { spriteCache[key] = MR.sprites.buildSprite(data, colorMap(colorsKey)); }
+  function sprite(cacheKey, data, colorsKey, skinId) {
+    var key = cacheKey + '|' + skinId + '|' + colorsKey;
+    if (!spriteCache[key]) { spriteCache[key] = MR.sprites.buildSprite(data, colorMap(colorsKey, skinId)); }
     return spriteCache[key];
   }
 
@@ -751,8 +941,11 @@ var MR = window.MR = window.MR || {};
     if (pose) {
       for (k in pose) { if (pose.hasOwnProperty(k)) { out[k] = pose[k]; } }
     }
+    if (!out.skin || !SKINS[out.skin]) { out.skin = skin; }
     if (!OUTFITS[out.outfit]) { warn('unknown outfit "' + out.outfit + '"'); out.outfit = 'underwear'; }
     if (!out.colors) { out.colors = OUTFITS[out.outfit].colors; }
+    if (out.colors === 'default') { out.colors = SKINS[out.skin].colors; }
+    if (out.tail === 'auto') { out.tail = TAIL_FOR_LEGS[out.legs] || null; }
     return out;
   }
 
@@ -771,8 +964,11 @@ var MR = window.MR = window.MR || {};
     for (i = 0; i < RIG.length; i++) {
       r = RIG[i];
       if (p[r.slot] === null) { continue; }
-      part = PARTS[r.slot][p[r.slot]];
-      if (!part) { warn('no part ' + r.slot + '.' + p[r.slot]); continue; }
+      part = partFor(p.skin, r.slot, p[r.slot]);
+      if (!part) {
+        if (r.slot !== 'tail') { warn('no part ' + r.slot + '.' + p[r.slot]); }   // most heroes have no tail
+        continue;
+      }
       if (r.parent) {
         parent = placed[r.parent];
         if (!parent) { continue; }
@@ -796,7 +992,7 @@ var MR = window.MR = window.MR || {};
       r = placed[order[i]];
       if (!r) { continue; }
       layers.push({
-        canvas: sprite('base|' + order[i] + '|' + p[order[i]], r.part.data, p.colors),
+        canvas: sprite('base|' + order[i] + '|' + p[order[i]], r.part.data, p.colors, p.skin),
         x: r.x, y: r.y
       });
       for (j = 0; j < clothes.length; j++) {
@@ -811,7 +1007,7 @@ var MR = window.MR = window.MR || {};
           warn(clothes[j] + '.' + order[i] + '.' + p[order[i]] + ' size differs from base part');
         }
         layers.push({
-          canvas: sprite(clothes[j] + '|' + order[i] + '|' + p[order[i]], overlay, p.colors),
+          canvas: sprite(clothes[j] + '|' + order[i] + '|' + p[order[i]], overlay, p.colors, p.skin),
           x: r.x, y: r.y
         });
       }
@@ -856,7 +1052,27 @@ var MR = window.MR = window.MR || {};
       b.canvas.width * s, b.canvas.height * s);
   }
 
+  // Picks the hero for every pose that doesn't name one. Scenes bake their
+  // poses (and red variants) once in init(), so a change clears their ready
+  // flag: the next time a scene starts it runs init() again for the new hero.
+  function setSkin(id) {
+    var k;
+    if (!SKINS[id]) { id = 'boy'; }
+    if (id === skin) { return false; }
+    skin = id;
+    if (MR.scenes) {
+      for (k in MR.scenes) { if (MR.scenes.hasOwnProperty(k)) { MR.scenes[k].ready = false; } }
+    }
+    return true;
+  }
+
+  function getSkin() { return skin; }
+
   MR.character = {
+    SKINS: SKINS,
+    setSkin: setSkin,
+    getSkin: getSkin,
+    colorMap: colorMap,
     PARTS: PARTS,
     CLOTHES: CLOTHES,
     OUTFITS: OUTFITS,

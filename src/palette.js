@@ -93,6 +93,44 @@ var MR = window.MR = window.MR || {};
       W: [182, 182, 219]   // white shade
     }),
 
+    // Character skins (MR.character.SKINS): overrides of CHARACTER_BODY keys.
+    // They only swap colors, never add keys, so a pose keeps its color count.
+    BODY_SKINS: {
+      boy: {},
+      girl: makeMap({                // same skin, long red hair
+        h: [255, 146, 73],   // copper highlight
+        H: [219, 73, 36],    // red
+        b: [146, 36, 36]     // dark auburn
+      }),
+      alien: makeMap({               // green humanoid, antennae
+        s: [146, 219, 109],
+        S: [109, 182, 73],
+        d: [36, 109, 73],
+        c: [109, 182, 109],  // cheeks: a soft darker green
+        h: [255, 219, 73],   // antenna ball tips
+        H: [109, 182, 73],   // antenna stalks
+        b: [36, 109, 73]
+      }),
+      rex: makeMap({                 // olive green dino
+        s: [146, 182, 73],
+        S: [109, 146, 36],
+        d: [73, 109, 36],
+        c: [219, 219, 146],  // pale belly / jaw
+        h: [73, 146, 73],    // back spikes
+        H: [36, 109, 36],
+        b: [36, 73, 36]
+      }),
+      teddy: makeMap({               // warm brown fur
+        s: [219, 146, 73],
+        S: [182, 109, 36],
+        d: [146, 73, 36],
+        c: [255, 219, 146],  // light muzzle / inner ears
+        h: [219, 146, 73],   // ears (fur)
+        H: [182, 109, 36],
+        b: [109, 73, 36]
+      })
+    },
+
     // Clothing color sets. Clothing art uses only these keys:
     // a/A = top (t-shirt) main/shade, p/P = pants main/shade, n = shoes,
     // t/T = bath towel.
@@ -105,6 +143,44 @@ var MR = window.MR = window.MR || {};
         P: [36, 36, 109],
         n: [219, 109, 0],
         t: [219, 73, 73],    // bath towel (same red as the shower towel)
+        T: [146, 36, 36]
+      }),
+      // One set per character (MR.character.SKINS[id].colors). The towel
+      // stays red for everyone.
+      girl: makeMap({
+        a: [36, 182, 146],   // teal top
+        A: [0, 109, 109],
+        p: [146, 73, 182],   // purple pants
+        P: [73, 36, 109],
+        n: [219, 73, 146],   // pink shoes
+        t: [219, 73, 73],
+        T: [146, 36, 36]
+      }),
+      alien: makeMap({
+        a: [146, 73, 219],   // purple top
+        A: [73, 36, 146],
+        p: [109, 109, 146],  // grey pants
+        P: [73, 73, 109],
+        n: [219, 182, 36],
+        t: [219, 73, 73],
+        T: [146, 36, 36]
+      }),
+      rex: makeMap({
+        a: [255, 182, 36],   // yellow top
+        A: [219, 109, 0],
+        p: [146, 109, 73],   // brown pants
+        P: [109, 73, 36],
+        n: [36, 109, 182],
+        t: [219, 73, 73],
+        T: [146, 36, 36]
+      }),
+      teddy: makeMap({
+        a: [36, 109, 219],   // blue top
+        A: [36, 73, 146],
+        p: [182, 36, 73],    // red pants
+        P: [109, 36, 36],
+        n: [255, 219, 73],
+        t: [219, 73, 73],
         T: [146, 36, 36]
       }),
       blue: makeMap({

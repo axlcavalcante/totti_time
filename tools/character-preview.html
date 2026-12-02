@@ -23,8 +23,20 @@
   var items = [];   // { label, canvas, groundX?, groundY? }
 
   MR.font.init();
+  // ?skin=<id>: every part below is shown for that hero (default: boy)
+  ch.setSkin((/skin=(\w+)/.exec(location.search) || [0, 'boy'])[1]);
 
   function add(label, c, ax, ay) { items.push({ label: label, canvas: c, ax: ax, ay: ay }); }
+
+  // All heroes side by side (ready / shower / seated)
+  Object.keys(ch.SKINS).forEach(function (id) {
+    var b = ch.bake({ outfit: 'ready', skin: id });
+    add(id, b.canvas, b.ax, b.ay);
+    b = ch.bake({ outfit: 'bath', torso: 'bath', legs: 'hidden', feet: null, hair: 'wet', skin: id });
+    add(id + ' / bath', b.canvas, b.ax, b.ay);
+    b = ch.bake({ outfit: 'dressed', legs: 'sit', skin: id });
+    add(id + ' / sit', b.canvas, b.ax, b.ay);
+  });
 
   // Poses per outfit and color set
   var outfits = ['underwear', 'dressed', 'ready'];

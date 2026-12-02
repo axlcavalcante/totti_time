@@ -16,15 +16,18 @@ It is built to run on **very old hardware**: Chrome on Android 4.4 (KitKat), in 
 
 ## How it works
 
-1. **Set up the morning.** On the options screen, choose the time for each step (30 s to 20 min, in 30 s steps), **tick the scenes** you want and set **their order** with the up/down arrows (the list reads top to bottom in play order; unticked scenes sink to the bottom). Everything is remembered for next time.
-2. **Each scene starts with a title card**, then the timer runs. The animation slowly speeds up in the second half.
-3. **Sounds:** a soft bell rings when half of the time is gone, a "hurry up" jingle plays when 10% is left, and a "level cleared" tune plays when STOP is pressed.
-4. **Red alert:** in the last seconds the whole screen turns red with a gentle pulse, and the kid looks worried.
-5. **STOP in time:** GREAT JOB! The kid jumps and claps, then the next scene starts by itself.
-6. **Time ran out:** GAME OVER. The kid cries, but CONTINUE moves on to the next scene so the morning is never blocked.
-7. **After the last scene:** ALL DONE! The kid waves goodbye in front of the house, with his school bag, lit for the real time of day and weather.
+1. **Pick your hero** with the ◀ ▶ arrows next to the character: a boy, a girl, an alien, a T-rex or a teddy bear. They all do the same moves, each in their own colors.
+2. **Set up the morning.** On the options screen, choose the time for each step (30 s to 20 min, in 30 s steps), **tick the scenes** you want and set **their order** with the up/down arrows (the list reads top to bottom in play order; unticked scenes sink to the bottom). Everything is remembered for next time.
+3. **Each scene starts with a title card**, then the timer runs. The animation slowly speeds up in the second half.
+4. **Sounds:** a soft bell rings when half of the time is gone, a "hurry up" jingle plays when 10% is left, and a "level cleared" tune plays when STOP is pressed.
+5. **Red alert:** in the last seconds the whole screen turns red with a gentle pulse, and the kid looks worried.
+6. **STOP in time:** GREAT JOB! The kid jumps and claps, then the next scene starts by itself.
+7. **Time ran out:** GAME OVER. The kid cries, but CONTINUE moves on to the next scene so the morning is never blocked.
+8. **After the last scene:** ALL DONE! The kid waves goodbye in front of the house, with the school bag, lit for the real time of day and weather.
 
 ## Screens
+
+<p align="center"><img src="docs/screenshots/characters.png" width="600" alt="The five heroes: boy, girl, alien, T-rex, teddy bear"></p>
 
 | Options | Choose scenes & order | Title card | Red alert |
 |:---:|:---:|:---:|:---:|

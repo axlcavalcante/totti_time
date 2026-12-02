@@ -153,9 +153,24 @@ var MR = window.MR = window.MR || {};
     } catch (e) { /* private mode / storage full: keep going */ }
   }
 
+  // The hero (an id of config.CHARACTERS); unknown or missing -> the first.
+  function loadCharacter() {
+    var id = null, i;
+    try { id = window.localStorage.getItem(cfg.CHARACTER_KEY); } catch (e) { id = null; }
+    for (i = 0; i < cfg.CHARACTERS.length; i++) { if (cfg.CHARACTERS[i].id === id) { return id; } }
+    return cfg.CHARACTERS[0].id;
+  }
+
+  function saveCharacter(id) {
+    try {
+      window.localStorage.setItem(cfg.CHARACTER_KEY, id);
+    } catch (e) { /* private mode / storage full: keep going */ }
+  }
+
   MR.settings = {
     load: load, save: save, clampSnap: clampSnap,
-    loadPlaylist: loadPlaylist, savePlaylist: savePlaylist
+    loadPlaylist: loadPlaylist, savePlaylist: savePlaylist,
+    loadCharacter: loadCharacter, saveCharacter: saveCharacter
   };
 
   // Run params carry { index, pos, order, durations }: `index` is the scene's
@@ -187,6 +202,8 @@ var MR = window.MR = window.MR || {};
   var cfg = MR.config, C = MR.palette.UI, ui = MR.ui, font = MR.font;
 
   var MARGIN = 4, ROW_GAP = 2, ROW_PAD = 3, LABEL_H = 8, FLOOR_H = 3;
+  var NAME_H = 10;        // hero name under the stage floor
+  var CHAR_ARROW_W = 18;  // hero picker arrows, on each side of the kid
   var DIGIT_SCALE = 2;
 
   var ARROW_W = 22, ARROW_GAP = 2, STEP_GAP = 6;  // up/down arrow buttons, stepper spacing
@@ -196,6 +213,7 @@ var MR = window.MR = window.MR || {};
   var rows = [];          // per scene index: { check, up, down, minus, plus, y, h, ctrlY, ctrlH }
   var buttons = [];       // all buttons, for hit-testing
   var startBtn = null, testBtn = null, soundBtn = null;
+  var charPrev = null, charNext = null;   // hero picker
   var active = null;      // button currently held
   var nextRepeat = 0, holdStart = 0;
 
@@ -304,6 +322,26 @@ var MR = window.MR = window.MR || {};
     }
   }
 
+  // Hero picker: the arrows wrap around the config.CHARACTERS list.
+  function cycleCharacter(dir) {
+    var list = cfg.CHARACTERS, n = list.length, at = 0, i;
+    for (i = 0; i < n; i++) { if (list[i].id === MR.character.getSkin()) { at = i; } }
+    at = (at + dir + n) % n;
+    MR.character.setSkin(list[at].id);
+    MR.settings.saveCharacter(list[at].id);
+    prebake();
+    waveStart = MR.now();   // the new hero says hello
+    MR.states.invalidate();
+  }
+
+  function characterLabel() {
+    var i;
+    for (i = 0; i < cfg.CHARACTERS.length; i++) {
+      if (cfg.CHARACTERS[i].id === MR.character.getSkin()) { return cfg.CHARACTERS[i].label; }
+    }
+    return '';
+  }
+
   function totalSec() {
     var s = 0, i;
     for (i = 0; i < durations.length; i++) { if (playlist.on[i]) { s += durations[i]; } }
@@ -356,13 +394,27 @@ var MR = window.MR = window.MR || {};
     // small entry to the test mode (parents / development), top-right header
     testBtn = ui.button({ label: 'TEST MODE', labelScale: 1, onPress: function () { MR.states.go('testMenu'); } });
     if (cfg.SHOW_TEST_BUTTON) { buttons.push(testBtn); }
+    charPrev = ui.button({ onPress: function () { cycleCharacter(-1); } });
+    charNext = ui.button({ onPress: function () { cycleCharacter(1); } });
+    buttons.push(charPrev, charNext);
   }
 
   // ----- layout
 
+  // The stage box fits the biggest hero (antennae, long hair, tail), so the
+  // layout doesn't move when the hero changes. ax/ay: the ground point.
   function kidSize() {
-    var b = MR.character.bake(poses[poseFor(0, 0, 'down')]);
-    return { w: b.canvas.width, h: b.canvas.height, ax: b.ax };
+    var out = { w: 0, h: 0, ax: 0, ay: 0 }, i, b, right = 0, below = 0;
+    for (i = 0; i < cfg.CHARACTERS.length; i++) {
+      b = MR.character.bake({ outfit: 'ready', skin: cfg.CHARACTERS[i].id });
+      out.ax = Math.max(out.ax, b.ax);
+      out.ay = Math.max(out.ay, b.ay);
+      right = Math.max(right, b.canvas.width - b.ax);
+      below = Math.max(below, b.canvas.height - b.ay);
+    }
+    out.w = out.ax + right;
+    out.h = out.ay + below;
+    return out;
   }
 
   function sizes(metrics) {
@@ -372,7 +424,7 @@ var MR = window.MR = window.MR || {};
       rowH: ROW_PAD + LABEL_H + ROW_PAD + ctrlH + ROW_PAD,
       startH: Math.max(metrics.minTouch + 8, 28),
       totalH: 12,
-      headerH: kidSize().h + FLOOR_H + 6
+      headerH: kidSize().h + FLOOR_H + 6 + NAME_H
     };
   }
 
@@ -384,7 +436,7 @@ var MR = window.MR = window.MR || {};
 
   function layout(w, h, metrics) {
     var s = sizes(metrics), n = cfg.SCENES.length, kid = kidSize(),
-      spare = h - minHeight(metrics), kidScale = 1, grow, gap, y,
+      spare = h - minHeight(metrics), kidScale = 1, grow, gap, y, i,
       btnW, digitsW, ctrlW, cx, panelW = w - MARGIN * 2, cbX, arX, stepX, stepW;
 
     // Spend spare height on: a 2x kid, then taller rows, then even gaps.
@@ -401,10 +453,16 @@ var MR = window.MR = window.MR || {};
     y = MARGIN + gap;
     L.headerY = y;
     L.headerH = s.headerH;
-    L.floorY = y + s.headerH - FLOOR_H - 2;
-    L.kidX = MARGIN + 2 + kid.ax * kidScale;
-    L.kidRect = { x: 0, y: y, w: MARGIN + (kid.w + 6) * kidScale, h: s.headerH };
-    L.textX = L.kidRect.x + L.kidRect.w + 4;
+    L.floorY = y + s.headerH - NAME_H - FLOOR_H - 2;
+    // [<] kid [>] on the stage, the hero's name under the floor
+    L.kidRect = { x: MARGIN + CHAR_ARROW_W + 2, y: y, w: (kid.w + 4) * kidScale, h: L.floorY - y };
+    L.kidX = L.kidRect.x + 2 * kidScale + kid.ax * kidScale;
+    L.nameX = L.kidRect.x + Math.round(L.kidRect.w / 2);
+    L.nameY = L.floorY + FLOOR_H + 3;
+    i = Math.max(y, Math.round(L.floorY - kid.ay * kidScale / 2 - s.ctrlH / 2));
+    ui.setRect(charPrev, MARGIN, i, CHAR_ARROW_W, s.ctrlH);
+    ui.setRect(charNext, L.kidRect.x + L.kidRect.w + 2, i, CHAR_ARROW_W, s.ctrlH);
+    L.textX = charNext.x + CHAR_ARROW_W + 4;
     y += s.headerH + MARGIN + gap;
 
     // [x] [^][v]   [-] mm:ss [+]   (checkbox, move arrows, steppers)
@@ -476,6 +534,9 @@ var MR = window.MR = window.MR || {};
     ctx.fillStyle = C.floorDark;
     ctx.fillRect(0, L.floorY + FLOOR_H, w, 1);
     MR.character.draw(ctx, poses[poseKey], L.kidX, L.floorY + 1, L.kidScale);
+    ui.drawArrow(ctx, charPrev, 'left');
+    ui.drawArrow(ctx, charNext, 'right');
+    font.drawCentered(ctx, characterLabel(), L.nameX, L.nameY, 'white', 1);
 
     titleScale = 2;
     titleW = font.measure('MORNING ROUTINE', titleScale);

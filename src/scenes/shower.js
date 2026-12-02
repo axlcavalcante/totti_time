@@ -388,6 +388,10 @@ MR.scenes = MR.scenes || {};
   // ------------------------------------------------------------ init/render
 
   function init() {
+    // init() runs again when the hero changes (MR.character.setSkin):
+    // start from empty caches so no frame of the previous hero is left.
+    streams = []; foam = []; splash = []; bubbleImg = []; steamImg = [];
+    steps = []; worried = []; stepDur = [];
     var fx = P.fx, i, back, front, b, top;
     S = MR.config.SHOWER.KID_SCALE;
     RIM_Y = MR.config.SHOWER.RIM_Y;
