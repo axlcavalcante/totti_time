@@ -19,6 +19,17 @@ MR.config = {
   MAX_SEC: 1200,
   STORAGE_KEY: 'MR.durations.v1',
   PLAYLIST_KEY: 'MR.playlist.v1',   // which scenes play, and in which order
+  CHARACTER_KEY: 'MR.character.v1', // which hero plays (an id below)
+
+  // The hero, picked with the arrows on OPTIONS. Ids match MR.character.SKINS
+  // and MR.palette.BODY_SKINS / OUTFIT_COLORS. The first one is the default.
+  CHARACTERS: [
+    { id: 'boy',   label: 'BOY' },
+    { id: 'girl',  label: 'GIRL' },
+    { id: 'alien', label: 'ALIEN' },
+    { id: 'rex',   label: 'T-REX' },
+    { id: 'teddy', label: 'TEDDY' }
+  ],
 
   // Layout
   NATIVE_W: 256,       // Mega Drive H32 width

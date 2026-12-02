@@ -109,20 +109,28 @@ var MR = window.MR = window.MR || {};
     for (i = 0; i <= Math.round(n * 0.4); i++) { ctx.fillRect(cx + i - (t >> 1), cy - i - (t >> 1), t, t); }
   }
 
-  // Arrow button (move a row up/down): bevelled face + a pixel triangle,
-  // drawn with fillRect rows only. dir: -1 = up, +1 = down.
+  // Arrow button: bevelled face + a pixel triangle, drawn with fillRect only.
+  // dir: -1 = up, +1 = down, 'left', 'right'.
   function drawArrow(ctx, b, dir) {
-    var label = b.label, n, cx, top, i, y;
+    var label = b.label, n, cx, cy, top, left, i, d = b.pressed ? 1 : 0;
     b.label = '';
     drawButton(ctx, b);
     b.label = label;
-    n = Math.max(3, Math.min(8, Math.floor((b.w - 6) / 2), Math.floor(b.h / 3)));   // triangle rows
-    cx = b.x + Math.floor(b.w / 2) + (b.pressed ? 1 : 0);
-    top = b.y + Math.round((b.h - n) / 2) + (b.pressed ? 1 : 0);
     ctx.fillStyle = b.enabled ? '#fff' : C.panelLine;
+    if (dir === 'left' || dir === 'right') {
+      n = Math.max(3, Math.min(8, Math.floor((b.h - 6) / 2), Math.floor(b.w / 3)));   // triangle columns
+      cy = b.y + Math.floor(b.h / 2) + d;
+      left = b.x + Math.round((b.w - n) / 2) + d;
+      for (i = 0; i < n; i++) {
+        ctx.fillRect(dir === 'left' ? left + i : left + n - 1 - i, cy - i - 1, 1, i * 2 + 2);
+      }
+      return;
+    }
+    n = Math.max(3, Math.min(8, Math.floor((b.w - 6) / 2), Math.floor(b.h / 3)));   // triangle rows
+    cx = b.x + Math.floor(b.w / 2) + d;
+    top = b.y + Math.round((b.h - n) / 2) + d;
     for (i = 0; i < n; i++) {
-      y = dir < 0 ? top + i : top + n - 1 - i;         // tip at the top for up
-      ctx.fillRect(cx - i - 1, y, i * 2 + 2, 1);
+      ctx.fillRect(cx - i - 1, dir < 0 ? top + i : top + n - 1 - i, i * 2 + 2, 1);   // tip up for -1
     }
   }
 

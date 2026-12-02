@@ -208,7 +208,7 @@ MR.scenes = MR.scenes || {};
   // ------------------------------------------------------------ init/render
 
   function init() {
-    var kid = MR.palette.merge(MR.palette.CHARACTER_BODY, MR.palette.OUTFIT_COLORS['default']), back, i;
+    var kid = MR.character.colorMap(), back, i;   // the hero's colors, for the shoes on the floor
     S = MR.config.SHOES.KID_SCALE;
     FLOOR_Y = MR.config.SHOES.FLOOR_Y;
     CAT.y = FLOOR_Y - CAT_BODY.length * S;

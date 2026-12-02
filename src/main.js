@@ -220,6 +220,7 @@ MR.now = (window.performance && window.performance.now) ?
     bctx = buffer.getContext('2d');
 
     MR.font.init();
+    MR.character.setSkin(MR.settings.loadCharacter());   // the hero picked on OPTIONS
     if (MR.weather) { MR.weather.start(); }     // optional live sky; never blocks
     MR.sound.load();                             // notification sounds; never blocks
 

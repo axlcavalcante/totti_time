@@ -336,7 +336,7 @@ MR.scenes = MR.scenes || {};
   // ------------------------------------------------------------ init/render
 
   function init() {
-    var kidMap = MR.palette.merge(MR.palette.CHARACTER_BODY, MR.palette.OUTFIT_COLORS['default']),
+    var kidMap = MR.character.colorMap(),   // the hero's colors, for the loose clothes
       back, sit, i, k;
     S = MR.config.DRESSING.KID_SCALE;
     FLOOR_Y = MR.config.DRESSING.FLOOR_Y;
