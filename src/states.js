@@ -852,6 +852,9 @@ var MR = window.MR = window.MR || {};
   // red alert
   var alertOn = false, alertStart = 0, alertWindow = 0, pulsePhase = 0, pulseHz = 0, fade = 0;
   var FX = MR.timerFx;
+  // December: Santa flies past the breakfast window at this share of the
+  // timer (2 = never), see src/santa.js
+  var santaAt = 2;
   // STOP: GREAT JOB, or the END screen after the last scene
   var stopBtn = ui.button({ label: 'STOP', style: 'stop', onPress: function () {
     if (finished) { return; }
@@ -931,6 +934,8 @@ var MR = window.MR = window.MR || {};
       run = MR.playlist.normalize(params);
       durations = params.durations || MR.settings.load();
       cues.reset();
+      MR.santa.stop();
+      santaAt = (cfg.SCENES[index].id === 'breakfast' && MR.santa.inSeason()) ? MR.santa.pickAt() : 2;
       mod = MR.scenes && MR.scenes[cfg.SCENES[index].id] || null;
       if (mod && !mod.ready) { mod.init(); mod.ready = true; }
       startTime = now;
@@ -960,6 +965,9 @@ var MR = window.MR = window.MR || {};
       dt = Math.min(Math.max(now - last, 0), cfg.MAX_DT);
       last = now;
       clock += dt * FX.speed(progress);
+      // Santa: once, then the song (raw dt: his flight never speeds up)
+      if (progress >= santaAt) { santaAt = 2; MR.santa.start(); }
+      MR.santa.update(dt);
 
       // red alert: fade in, then a pulse whose phase is integrated so a
       // change of speed never jumps
@@ -994,11 +1002,11 @@ var MR = window.MR = window.MR || {};
       if (active) { active.pressed = false; active = null; }
     },
 
-    // For tests / debugging.
-    exit: function () { ui.setPalette(false); },
+    exit: function () { ui.setPalette(false); MR.santa.stop(); },   // STOP / GAME OVER silence the song
 
+    // For tests / debugging.
     debug: function () {
-      return { progress: progress, clock: clock, index: index, alert: alertOn, pulseHz: pulseHz, fade: fade };
+      return { santaAt: santaAt, progress: progress, clock: clock, index: index, alert: alertOn, pulseHz: pulseHz, fade: fade };
     }
   });
 }());

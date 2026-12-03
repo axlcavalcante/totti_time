@@ -143,6 +143,22 @@ MR.config = {
     }
   },
 
+  // December surprise in the breakfast scene (src/santa.js): from FROM_DAY to
+  // TO_DAY of MONTH (local date), Santa's sleigh flies past the kitchen window
+  // once, at a random moment between AT_MIN and AT_MAX of the breakfast timer,
+  // then the song MUSIC plays (stopped when the scene ends). ?santa=1 forces
+  // the season; TEST MODE > SANTA CLAUS plays it at once.
+  SANTA: {
+    MONTH: 12,
+    FROM_DAY: 1,
+    TO_DAY: 25,
+    AT_MIN: 0.4,
+    AT_MAX: 0.6,
+    CROSS_MS: 6000,      // time to fly across the window pane
+    // URL-encoded: "sounds/Chant de No\u00EBl - L'as-tu vu.mp3"
+    MUSIC: 'sounds/Chant%20de%20No%C3%ABl%20-%20L%27as-tu%20vu.mp3'
+  },
+
   // Small TEST button on OPTIONS -> test mode (jump to any screen)
   SHOW_TEST_BUTTON: true,
 
