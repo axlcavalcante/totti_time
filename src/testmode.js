@@ -45,6 +45,12 @@ var MR = window.MR = window.MR || {};
           params: { index: i }, loop: cfg.TRANSITION_MS });
       }
     }
+    // December surprise, playable any day: the sleigh at once, then the song
+    for (i = 0; i < cfg.SCENES.length; i++) {
+      if (cfg.SCENES[i].id === 'breakfast' && MR.santa && MR.scenes && MR.scenes.breakfast) {
+        list.push({ label: 'SANTA CLAUS', kind: 'scene', index: i, santa: true });
+      }
+    }
     list.push({ label: 'GREAT JOB', kind: 'state', state: 'sceneDone', params: { index: 0 }, loop: cfg.GREAT_JOB_MS });
     list.push({ label: 'GAME OVER', kind: 'state', state: 'gameover', params: { index: 0 }, loop: 5000 });
     list.push({ label: 'ALL DONE', kind: 'state', state: 'end', params: {}, loop: 8000 });
@@ -170,7 +176,12 @@ var MR = window.MR = window.MR || {};
       sim = { t: 0, phase: 0, alertWindow: FX.alertWindow(SIM_D) };
       simCues.reset();                 // same bells / hurry cues as the game
     } });
-    input = pressable(function () { return mod ? [backBtn, endBtn] : [backBtn]; });
+    var santaBtn = ui.button({ label: 'SANTA AGAIN', labelScale: 1, onPress: function () {
+      MR.santa.stop();                 // restart the flight (and the song after it)
+      MR.santa.start();
+    } });
+    function actionBtn() { return entry && entry.santa ? santaBtn : endBtn; }
+    input = pressable(function () { return mod ? [backBtn, actionBtn()] : [backBtn]; });
 
     function simState() {
       var elapsed, remaining;
@@ -224,7 +235,7 @@ var MR = window.MR = window.MR || {};
       L.trackW = w - 8 - L.trackX;
       half = Math.floor((w - 12) / 2);
       if (mod) {
-        ui.setRect(endBtn, 4, L.row2Y, half, rowH);
+        ui.setRect(actionBtn(), 4, L.row2Y, half, rowH);
         ui.setRect(backBtn, 8 + half, L.row2Y, half, rowH);
       } else {
         ui.setRect(backBtn, 4, L.row2Y, w - 8, rowH);
@@ -275,7 +286,7 @@ var MR = window.MR = window.MR || {};
       kx = L.trackX + Math.round((speedValue - SPEED_MIN) / (SPEED_MAX - SPEED_MIN) * L.trackW);
       ui.drawButton(ctx, { x: kx - 5, y: L.row1Y, w: 10, h: L.rowH, label: '', style: 'start',
         enabled: true, pressed: dragging });
-      if (mod) { ui.drawButton(ctx, endBtn); }
+      if (mod) { ui.drawButton(ctx, actionBtn()); }
       ui.drawButton(ctx, backBtn);
     }
 
@@ -289,21 +300,24 @@ var MR = window.MR = window.MR || {};
         last = now;
         dragging = false;
         input.cancel();
+        MR.santa.stop();
         if (entry.kind === 'scene') {
           mod = MR.scenes[cfg.SCENES[entry.index].id];
           if (!mod.ready) { mod.init(); mod.ready = true; }
+          if (entry.santa) { MR.santa.start(); }
         } else {
           target = MR.states.get(entry.state);
           enterTarget();
         }
       },
-      exit: function () { ui.setPalette(false); },
+      exit: function () { ui.setPalette(false); MR.santa.stop(); },   // BACK silences the song
       layout: layout,
 
       update: function (now) {
         var dt = Math.min(Math.max(now - last, 0), cfg.MAX_DT) * speedValue, st;
         last = now;
         if (mod) {
+          MR.santa.update(dt);         // SANTA CLAUS link (follows the speed slider)
           if (sim) {
             sim.t += dt;
             st = simState();

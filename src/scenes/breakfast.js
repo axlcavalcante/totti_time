@@ -2,7 +2,8 @@
 // kitchen table: the spoon dips into his bowl of cereal, lifts to his mouth,
 // he chews with his cheeks puffing, and now and then sips his milk (and gets
 // a milk mustache). The window shows the live Locmariaquer sky and the wall
-// clock shows the real time. ES5 only.
+// clock shows the real time. In December Santa's sleigh may fly past the
+// window (src/santa.js; the SCENE state starts it). ES5 only.
 //
 // Same interface as every scene (see shower.js):
 //   init()                     pre-renders everything (and red variants), once
@@ -266,6 +267,7 @@ MR.scenes = MR.scenes || {};
     props.empty = MR.sprites.buildSprite(SPOON_EMPTY, P.table);
     props.dip = MR.sprites.buildSprite(SPOON_DIP, P.table);
     sweat = MR.sprites.buildSprite(SWEAT, MR.palette.FX);
+    if (MR.santa) { MR.santa.init(); }            // December: sleigh in the window
 
     for (i = 0; i < TIMELINE.length; i++) {
       steps.push(place(TIMELINE[i]));
@@ -299,6 +301,7 @@ MR.scenes = MR.scenes || {};
     st = red ? worried[idx] : steps[idx];
 
     MR.sky.draw(ctx, PANE, clock, red);               // live Locmariaquer sky
+    if (MR.santa) { MR.santa.draw(ctx, PANE, red); }  // behind the wall: shows in the glass only
     ctx.drawImage(im(bgBack), 0, 0);
     drawClockHands(ctx);
 

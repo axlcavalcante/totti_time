@@ -469,6 +469,25 @@ var MR = window.MR = window.MR || {};
       })
     },
 
+    // Santa's sleigh flying past the kitchen window (December, src/santa.js).
+    // One palette line (<= 15 colors).
+    SANTA: makeMap({
+      k: [36, 0, 36],      // outline
+      r: [219, 36, 36],    // santa suit, sleigh
+      R: [146, 0, 36],     // suit / sleigh shade
+      w: [255, 255, 255],  // fur, beard
+      v: [219, 219, 219],  // beard shade
+      s: [255, 182, 146],  // face
+      b: [36, 36, 36],     // boots, belt, harness
+      g: [255, 219, 36],   // gold trim, buckle, runners
+      o: [146, 73, 36],    // reindeer
+      O: [109, 36, 0],     // reindeer shade, antlers
+      t: [219, 182, 146],  // reindeer belly / muzzle
+      n: [255, 36, 36],    // Rudolph's nose
+      y: [255, 255, 146],  // sparkles
+      e: [73, 146, 73]     // present / sack green
+    }),
+
     // Window sky (MR.weather): gradient bands top -> bottom per time of day,
     // grey versions for bad weather, plus sun/moon/clouds/rain/snow colors.
     SKY: {

@@ -14,7 +14,7 @@ var MR = window.MR = window.MR || {};
 
 (function () {
   var cfg = MR.config.SOUND, STORE = 'MR.sound.v1';
-  var ctx = null, buffers = {}, elements = {}, mode = 'none';
+  var ctx = null, buffers = {}, elements = {}, music = {}, mode = 'none';
   var enabled = cfg.ENABLED, unlocked = false, loaded = false;
 
   function warn(msg) {
@@ -32,6 +32,7 @@ var MR = window.MR = window.MR || {};
 
   function setEnabled(on) {
     enabled = !!on;
+    if (!enabled) { stopMusic(); }
     try { window.localStorage.setItem(STORE, enabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
   }
 
@@ -62,15 +63,54 @@ var MR = window.MR = window.MR || {};
   }
 
   // Old Android wants one gesture per element: play/pause each at volume 0.
-  function primeElements() {
+  function primeMap(map) {
     var name, el;
-    for (name in elements) {
-      if (elements.hasOwnProperty(name) && !elements[name].primed) {
-        el = elements[name];
+    for (name in map) {
+      if (map.hasOwnProperty(name) && !map[name].primed) {
+        el = map[name];
         el.primed = true;
         el.volume = 0;
         quiet(el.play());
         el.pause();
+      }
+    }
+  }
+
+  function primeElements() {
+    primeMap(elements);
+    primeMap(music);
+  }
+
+  // ----- music: long songs stream through their own <audio> element in
+  // every mode (a decoded 40 s song would be ~15 MB of PCM on a weak device)
+
+  function loadMusic(name, path) {
+    var el;
+    if (music[name] || !window.Audio) { return; }
+    try {
+      el = new window.Audio();
+      el.preload = 'auto';
+      el.src = url(path);
+      music[name] = el;
+    } catch (e) { warn('music ' + name + ': ' + e.message); }
+  }
+
+  function playMusic(name) {
+    var el = music[name];
+    if (!enabled || !el) { return; }
+    try {
+      el.primed = true;
+      try { el.currentTime = 0; } catch (e) { /* not seekable yet */ }
+      el.volume = cfg.VOLUME;
+      quiet(el.play());
+    } catch (e) { warn('music ' + name + ': ' + e.message); }
+  }
+
+  function stopMusic() {
+    var name;
+    for (name in music) {
+      if (music.hasOwnProperty(name)) {
+        try { music[name].pause(); } catch (e) { /* ignore */ }
       }
     }
   }
@@ -130,6 +170,7 @@ var MR = window.MR = window.MR || {};
           else if (mode === 'element') { makeElement(name, cfg.FILES[name]); }
         }
       }
+      if (MR.config.SANTA && MR.config.SANTA.MUSIC) { loadMusic('noel', MR.config.SANTA.MUSIC); }
     } catch (e) {
       warn('disabled: ' + e.message);
       mode = 'none';
@@ -181,6 +222,8 @@ var MR = window.MR = window.MR || {};
     unlock: unlock,
     play: play,
     cues: cues,
+    playMusic: playMusic,     // long songs (<audio>): MR.sound.playMusic('noel')
+    stopMusic: stopMusic,
     setEnabled: setEnabled,
     isEnabled: function () { return enabled; },
     // 'webaudio', 'element' or 'none' (+ which sounds fell back to <audio>)

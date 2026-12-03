@@ -7,6 +7,9 @@ The game plays these files. **You can replace any of them.**
 | `bells.wav`    | Half of the scene's time is gone (50%)               |
 | `hurry.wav`    | Only 10% of the scene's time is left (hurry up!)     |
 | `level-up.wav` | The STOP button is pressed in time ("level cleared") |
+| `Chant de Noël - L'as-tu vu.mp3` | December 1–25 only: right after Santa's sleigh flies past the breakfast window (stops when the scene ends) |
+
+The Christmas song is the one long file. It streams through an `<audio>` element instead of being decoded into memory. To use another song, put it here and change `SANTA.MUSIC` in `src/config.js` (URL-encode spaces and accents, for example `%20`, or use a plain file name). The short-sound tips below don't apply to it.
 
 ## Replacing a sound
 
