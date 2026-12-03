@@ -14,8 +14,11 @@ Docker must be running on the host.
 ## Inside the container
 
 ```sh
-# ES5 lint (run before committing)
-eslint --no-eslintrc --parser-options=ecmaVersion:5 --env browser "src/**/*.js"
+# Every check the CI runs: ES5 lint, unit tests, character check (run before committing)
+tools/run-tests.sh
+
+# ES5 lint only
+eslint --no-eslintrc -c tools/eslint-es5.json "src/**/*.js"
 
 # Serve the game (port 8000 is published on the host)
 python3 -m http.server 8000 --bind 0.0.0.0

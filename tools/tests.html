@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Unit tests</title>
+<style>body{margin:0;background:#222;color:#ddd;font:12px monospace}pre{margin:8px}
+iframe{position:absolute;left:-2000px;width:400px;height:720px;border:0}</style></head>
+<body>
+<pre id="out">running...</pre>
+<script>
+// Dev + CI: unit tests of the game logic (timer effects, settings, playlist,
+// sound cues, the December Santa) plus a boot smoke test of index.html.
+// Prints "ALL n PASS" or "FAILED x of n" as its last line.
+// Run: open tools/tests.html (served over HTTP), or headless Chrome --dump-dom
+// (tools/run-tests.sh does both pages). ES5, like the game.
+(function () {
+  var files = ['config', 'palette', 'weather', 'font', 'sprites', 'character', 'sky', 'santa', 'lighting',
+    'scenes/shower', 'scenes/dressing', 'scenes/breakfast', 'scenes/teeth', 'scenes/shoes', 'scenes/end',
+    'ui', 'sound', 'states', 'testmode'];
+  for (var i = 0; i < files.length; i++) {
+    document.write('<script src="../src/' + files[i] + '.js?v=' + new Date().getTime() + '"><\/script>');
+  }
+}());
+</script>
+<script>
+(function () {
+  var out = document.getElementById('out'), lines = [], total = 0, fails = 0, cfg = MR.config;
+
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+
+  function check(name, ok, detail) {
+    total++;
+    if (!ok) { fails++; }
+    log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok || detail === undefined ? '' : '  (' + detail + ')'));
+  }
+
+  function eq(name, actual, expected) {
+    check(name, actual === expected, 'got ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));
+  }
+
+  function near(name, actual, expected, eps) {
+    check(name, Math.abs(actual - expected) <= (eps || 1e-9), 'got ' + actual + ', expected ' + expected);
+  }
+
+  function test(name, fn) {
+    try { fn(); } catch (e) { check(name + ' (threw)', false, e.message); }
+  }
+
+  // localStorage: run each storage test on a clean slate, restore afterwards
+  function withStorage(values, fn) {
+    var saved = {}, k, keys = [cfg.STORAGE_KEY, cfg.PLAYLIST_KEY, cfg.CHARACTER_KEY];
+    for (k = 0; k < keys.length; k++) {
+      saved[keys[k]] = window.localStorage.getItem(keys[k]);
+      window.localStorage.removeItem(keys[k]);
+      if (values[keys[k]] !== undefined) { window.localStorage.setItem(keys[k], values[keys[k]]); }
+    }
+    try { fn(); } finally {
+      for (k = 0; k < keys.length; k++) {
+        if (saved[keys[k]] === null) { window.localStorage.removeItem(keys[k]); }
+        else { window.localStorage.setItem(keys[k], saved[keys[k]]); }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ timer effects
+
+  test('timerFx', function () {
+    var FX = MR.timerFx;
+    eq('speed is 1 before the ramp', FX.speed(0), 1);
+    eq('speed is 1 just before the ramp start', FX.speed(cfg.SPEED_RAMP_START - 0.001), 1);
+    near('speed reaches MAX_SPEED at the end', FX.speed(1), cfg.MAX_SPEED);
+    near('speed eases in (quadratic) half-way up the ramp', FX.speed(0.75), 1 + (cfg.MAX_SPEED - 1) * 0.25);
+    check('speed never decreases', (function () {
+      var p, prev = 0;
+      for (p = 0; p <= 1; p += 0.01) { if (FX.speed(p) < prev) { return false; } prev = FX.speed(p); }
+      return true;
+    }()));
+    // the examples documented in CLAUDE.md
+    eq('red alert: 20 s timer -> last 5 s', FX.alertWindow(20000), 5000);
+    near('red alert: 5 min timer -> last 6 s', FX.alertWindow(300000), 6000, 1e-6);
+    near('red alert: 20 min timer -> last 24 s', FX.alertWindow(1200000), 24000, 1e-6);
+    near('red alert: 10 s timer -> at most 25%', FX.alertWindow(10000), 2500, 1e-6);
+    near('pulse starts at RED_PULSE_HZ_MIN', FX.pulseHz(5000, 5000), cfg.RED_PULSE_HZ_MIN);
+    near('pulse ends at RED_PULSE_HZ_MAX', FX.pulseHz(0, 5000), cfg.RED_PULSE_HZ_MAX);
+    check('pulse never above FLASH_HZ (photosensitivity cap)', (function () {
+      var r;
+      for (r = -1000; r <= 6000; r += 50) { if (FX.pulseHz(r, 5000) > cfg.FLASH_HZ) { return false; } }
+      return cfg.FLASH_HZ <= 3;
+    }()));
+  });
+
+  // ------------------------------------------------------------ settings
+
+  test('settings', function () {
+    var S = MR.settings;
+    eq('clampSnap snaps to the 30 s step', S.clampSnap(100), 90);
+    eq('clampSnap clamps to the minimum', S.clampSnap(0), cfg.MIN_SEC);
+    eq('clampSnap clamps to the maximum', S.clampSnap(99999), cfg.MAX_SEC);
+    withStorage({}, function () {
+      eq('durations default to config', JSON.stringify(S.load()),
+        JSON.stringify(cfg.SCENES.map(function (s) { return s.defaultSec; })));
+    });
+    withStorage({ 'MR.durations.v1': '[60, 95, 5000, 30, 120]' }, function () {
+      eq('stored durations are snapped and clamped', JSON.stringify(S.load()), JSON.stringify([60, 90, 1200, 30, 120]));
+    });
+    withStorage({ 'MR.durations.v1': 'not json' }, function () {
+      eq('broken durations fall back to defaults', S.load()[0], cfg.SCENES[0].defaultSec);
+    });
+    withStorage({}, function () {
+      var pl = S.loadPlaylist();
+      eq('playlist defaults to every scene in config order', JSON.stringify(pl.order), '[0,1,2,3,4]');
+    });
+    withStorage({}, function () {
+      S.savePlaylist({ on: [true, false, true, true, false], order: [3, 0, 2] });
+      eq('playlist round-trips through storage', JSON.stringify(S.loadPlaylist().order), '[3,0,2]');
+      eq('unchecked scenes stay off', S.loadPlaylist().on[1], false);
+    });
+    withStorage({ 'MR.playlist.v1': '{"on":{"shower":true},"order":["teeth","nope","shower"]}' }, function () {
+      eq('playlist: unknown ids dropped, missing scenes added last',
+        JSON.stringify(S.loadPlaylist().order), '[3,0,1,2,4]');
+    });
+    withStorage({ 'MR.character.v1': 'dragon' }, function () {
+      eq('unknown hero falls back to the first one', S.loadCharacter(), cfg.CHARACTERS[0].id);
+    });
+  });
+
+  // ------------------------------------------------------------ playlist
+
+  test('playlist', function () {
+    var P = MR.playlist, run = P.normalize({ index: 2 }), a, b;
+    eq('normalize: index only -> full order', JSON.stringify(run.order), '[0,1,2,3,4]');
+    eq('normalize: pos of the index', run.pos, 2);
+    a = { index: 3, pos: 0, order: [3, 0], durations: [] };
+    eq('label is n/k', P.label(a), '1/2');
+    b = P.next(a);
+    eq('next moves to the next chosen scene (not index + 1)', b.index, 0);
+    eq('next keeps the order', JSON.stringify(b.order), '[3,0]');
+    eq('isLast on the last scene', P.isLast(b), true);
+    eq('next after the last is null', P.next(b), null);
+  });
+
+  // ------------------------------------------------------------ sound cues
+
+  test('sound cues', function () {
+    var played = [], real = MR.sound.play, c;
+    MR.sound.play = function (n) { played.push(n); };
+    try {
+      c = MR.sound.cues();
+      c.update(0.2); c.update(cfg.SOUND.HALF_AT); c.update(0.6);
+      eq('bells once at HALF_AT', played.join(','), 'bells');
+      c.update(cfg.SOUND.HURRY_AT); c.update(0.95);
+      eq('hurry once at HURRY_AT', played.join(','), 'bells,hurry');
+      c.update(1);
+      eq('nothing at progress 1', played.length, 2);
+      played = []; c.reset(); c.update(0.95);
+      eq('after a stall past both, only the latest (hurry)', played.join(','), 'hurry');
+    } finally { MR.sound.play = real; }
+  });
+
+  // ------------------------------------------------------------ Santa
+
+  test('santa', function () {
+    var RealDate = window.Date, music = [], realPlay = MR.sound.playMusic, realStop = MR.sound.stopMusic, i, a, lo = 1, hi = 0;
+    function on(y, m, d) {
+      window.Date = function () { return new RealDate(y, m - 1, d, 8, 0, 0); };
+      try { return MR.santa.inSeason(); } finally { window.Date = RealDate; }
+    }
+    eq('in season on December 1', on(2026, 12, 1), true);
+    eq('in season on December 25', on(2026, 12, 25), true);
+    eq('not on December 26', on(2026, 12, 26), false);
+    eq('not on November 30', on(2026, 11, 30), false);
+    eq('not in July', on(2027, 7, 14), false);
+    for (i = 0; i < 2000; i++) { a = MR.santa.pickAt(); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+    check('pickAt stays in [AT_MIN, AT_MAX]', lo >= cfg.SANTA.AT_MIN && hi <= cfg.SANTA.AT_MAX, lo + '..' + hi);
+    check('pickAt is around the middle', cfg.SANTA.AT_MIN >= 0.3 && cfg.SANTA.AT_MAX <= 0.7);
+
+    MR.sound.playMusic = function (n) { music.push('play ' + n); };
+    MR.sound.stopMusic = function () { music.push('stop'); };
+    try {
+      MR.santa.init();
+      MR.santa.stop(); music = [];
+      MR.santa.start();
+      eq('flying after start', MR.santa.isActive(), true);
+      MR.santa.update(cfg.SANTA.CROSS_MS - 1);
+      eq('no song during the flight', music.length, 0);
+      MR.santa.update(1);
+      eq('song right after the flight', music.join(','), 'play noel');
+      eq('flight over', MR.santa.isActive(), false);
+      MR.santa.update(10000);
+      eq('song plays once', music.length, 1);
+      MR.santa.stop();
+      eq('stop silences the song', music[music.length - 1], 'stop');
+      eq('update while idle does nothing', (MR.santa.update(99999), music.length), 2);
+    } finally {
+      MR.sound.playMusic = realPlay;
+      MR.sound.stopMusic = realStop;
+      MR.santa.stop();
+    }
+  });
+
+  // ------------------------------------------------------------ boot smoke test
+  // The real index.html in an iframe: no script error, reaches OPTIONS, and a
+  // breakfast scene with ?santa=1 starts the flight once its moment is passed.
+
+  function smoke(done) {
+    var f = document.createElement('iframe'), errors = [], timer;
+    f.src = '../index.html?sky=clear&tod=day&santa=1';
+    document.body.appendChild(f);
+    function finish() {
+      var w = f.contentWindow, st, ran;
+      clearTimeout(timer);
+      try {
+        eq('index.html boots without script errors', errors.join(' | '), '');
+        // a script that failed to load or threw at load time leaves its part missing
+        check('every module loaded', !!(w.MR && w.MR.states && w.MR.ui && w.MR.sound && w.MR.santa &&
+          w.MR.timerFx && w.MR.states.get('testView') && w.MR.scenes && w.MR.scenes.shower &&
+          w.MR.scenes.dressing && w.MR.scenes.breakfast && w.MR.scenes.teeth && w.MR.scenes.shoes && w.MR.scenes.end),
+          'a module is missing');
+        eq('first screen is OPTIONS', w.MR.states.currentName(), 'options');
+        // breakfast with a 30 s timer, driven by hand (headless has no rAF)
+        w.MR.states.go('scene', { index: 2, pos: 0, order: [2], durations: [300, 300, 30, 180, 120] });
+        st = w.MR.states.get('scene').debug();
+        check('santa moment picked in December window', st.santaAt >= cfg.SANTA.AT_MIN && st.santaAt <= cfg.SANTA.AT_MAX,
+          'santaAt ' + st.santaAt);
+        ran = w.MR.now();
+        w.MR.states.update(ran + 30000 * (st.santaAt + 0.01));
+        eq('santa flies once the moment is passed', w.MR.santa.isActive(), true);
+        w.MR.states.go('options');
+        eq('leaving the scene stops the flight', w.MR.santa.isActive(), false);
+      } catch (e) { check('smoke test (threw)', false, e.message); }
+      done();
+    }
+    f.onload = function () {
+      try {
+        f.contentWindow.addEventListener('error', function (e) { errors.push(e.message); });
+      } catch (e) { errors.push('cannot reach iframe: ' + e.message); }
+      setTimeout(finish, 1500);
+    };
+    timer = setTimeout(function () { errors.push('timeout'); finish(); }, 15000);
+  }
+
+  smoke(function () {
+    log('');
+    log(fails ? 'FAILED ' + fails + ' of ' + total : 'ALL ' + total + ' PASS');
+  });
+}());
+</script>
+</body></html>
