@@ -127,6 +127,8 @@ npx eslint --no-eslintrc --parser-options=ecmaVersion:5 --env browser "src/**/*.
 
 To test on the real device, use USB remote debugging (`chrome://inspect` in desktop Chrome).
 
+A dev container (Python 3, ESLint 8, headless Chromium) for PyCharm or VS Code is in [`.devcontainer/`](.devcontainer/README.md).
+
 ## Project layout
 
 ```
