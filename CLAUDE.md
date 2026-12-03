@@ -31,7 +31,7 @@ The newest Chrome available on KitKat is about v81, but the real device may be m
 
 ### Checking compatibility
 
-- Lint for ES5 before committing: `npx eslint --no-eslintrc --parser-options=ecmaVersion:5 --env browser "src/**/*.js"`. A syntax error on the device means a blank screen with no message.
+- Run `tools/run-tests.sh` before committing. A syntax error on the device means a blank screen with no message. It runs the ES5 lint (`eslint --no-eslintrc -c tools/eslint-es5.json "src/**/*.js"`: ES5 syntax plus the forbidden APIs listed above), `tools/tests.html` and `tools/character-check.html` in headless Chrome. GitHub Actions (`.github/workflows/tests.yml`) runs the same script on every push to main and every pull request.
 - Test on the real device via USB remote debugging (`chrome://inspect` on desktop Chrome). Desktop device emulation does **not** catch syntax or API incompatibilities.
 
 ## File structure
@@ -176,6 +176,8 @@ The scene names below are defaults in `config.js` and are easy to rename or tran
 - `tools/character-preview.html`: every part, overlay and pose at 4x, with dev warnings on.
 - `tools/sound-preview.html`: plays each file in `sounds/` through `MR.sound` (works even when sound is switched off).
 - `tools/make-sounds.py`: rewrites the default sound files.
+- `tools/tests.html`: unit tests of the game logic (`MR.timerFx` speed curve, red-alert window and the 3 Hz cap, settings and playlist storage, sound cues, the December Santa) plus a boot smoke test of `index.html`. Prints `ALL n PASS` or `FAILED x of n`. Add a test there when you change that logic.
+- `tools/run-tests.sh`: lint + both check pages, served on a local port. Exits non-zero on any failure (used by CI).
 - `tools/character-check.html`: switches heroes like a player (taps the real < > buttons, revisits heroes) and pixel-compares every scene, the red alert, test mode, GREAT JOB, GAME OVER and ALL DONE with clean per-hero references. Prints PASS/FAIL (headless: `--dump-dom`) and a contact sheet. Run it after touching skins or a scene's `init()`: `init()` must rebuild its caches from empty, because it runs again when the hero changes.
 - `tools/scene-strip.html?scene=<id>&t=0,500,...&red=1`: a filmstrip of one scene at the given animation-clock times. Add `&sky=<kind>&tod=<phase>` to force a window-sky look. It also works with headless Chrome `--screenshot` when no browser is attached.
 
@@ -189,7 +191,7 @@ The **TEST MODE** button on OPTIONS (header, bottom-right) (`config.SHOW_TEST_BU
 
 ## How to work on this project
 
-- Keep **everything ES5** and run the ES5 lint before considering a task done.
+- Keep **everything ES5** and run `tools/run-tests.sh` before considering a task done.
 - Keep all tunable values in `config.js`: durations, MAX_SPEED, the red-alert threshold (0.98), the speed-ramp start (0.5), flash rate, and colors.
 - Any change to the character happens in `character.js` only. Scenes compose parts and never redraw the kid themselves.
 - Prefer small, reviewable changes: one scene or one system per task.

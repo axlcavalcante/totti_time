@@ -119,10 +119,16 @@ All tunable values live in one file:
 - `tools/scene-strip.html?scene=teeth&t=0,500,1000&red=1`: a filmstrip of one scene.
 - `tools/sound-preview.html`: plays each sound.
 
-Before committing, lint for ES5 (a syntax error on the old device means a blank screen):
+Before committing, run all the checks (a syntax error on the old device means a blank screen):
 
 ```sh
-npx eslint --no-eslintrc --parser-options=ecmaVersion:5 --env browser "src/**/*.js"
+tools/run-tests.sh
+```
+
+It runs the ES5 lint (syntax, plus APIs Chrome 30 lacks: `tools/eslint-es5.json`), the unit tests and boot smoke test in `tools/tests.html`, and `tools/character-check.html`, both in headless Chrome. It needs ESLint 8, Python 3 and Chrome or Chromium (the dev container has all three). GitHub Actions runs the same script on every push and pull request (`.github/workflows/tests.yml`). The lint alone:
+
+```sh
+eslint --no-eslintrc -c tools/eslint-es5.json "src/**/*.js"
 ```
 
 To test on the real device, use USB remote debugging (`chrome://inspect` in desktop Chrome).

@@ -1,0 +1,64 @@
+{
+  "root": true,
+  "parserOptions": {
+    "ecmaVersion": 5
+  },
+  "env": {
+    "browser": true
+  },
+  "rules": {
+    "no-restricted-globals": [
+      "error",
+      "Promise",
+      "fetch",
+      "Map",
+      "Set",
+      "WeakMap",
+      "WeakSet",
+      "Symbol",
+      "Proxy",
+      "Reflect",
+      "IntersectionObserver",
+      "PointerEvent"
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "Object",
+        "property": "assign"
+      },
+      {
+        "object": "Array",
+        "property": "from"
+      },
+      {
+        "object": "Array",
+        "property": "of"
+      },
+      {
+        "property": "findIndex"
+      },
+      {
+        "property": "includes"
+      },
+      {
+        "property": "fill"
+      },
+      {
+        "property": "startsWith"
+      },
+      {
+        "property": "endsWith"
+      },
+      {
+        "property": "padStart"
+      },
+      {
+        "property": "padEnd"
+      },
+      {
+        "property": "find"
+      }
+    ]
+  }
+}

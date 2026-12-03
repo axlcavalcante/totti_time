@@ -1,0 +1,32 @@
+# Runs tools/run-tests.sh on every push and pull request:
+#   - ES5 lint (syntax and APIs the Android 4.4 / Chrome 30 target lacks)
+#   - tools/tests.html: unit tests + boot smoke test, in headless Chrome
+#   - tools/character-check.html: every hero on every screen, in headless Chrome
+# The same script runs locally (dev container included): tools/run-tests.sh
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install ESLint 8
+        # ESLint 9 dropped --no-eslintrc and the .json config format used here
+        run: npm install -g eslint@8
+
+      - name: Run all checks
+        env:
+          CHROME_BIN: google-chrome
+        run: tools/run-tests.sh
