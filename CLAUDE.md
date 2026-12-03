@@ -59,6 +59,7 @@ src/sound.js        // notification sounds: plays the files in sounds/ (MR.sound
 src/states.js       // state machine (options, transition, scene, gameover, end)
 src/testmode.js     // TEST MODE: jump to any screen, speed slider, END OF TIMER
 src/main.js         // boot, resize, main loop
+.devcontainer/      // dev container (PyCharm): Python 3, ESLint 8, headless Chromium
 sounds/             // bells.wav, hurry.wav, level-up.wav + README (user-replaceable)
 ```
 

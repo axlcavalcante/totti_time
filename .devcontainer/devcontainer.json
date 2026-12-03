@@ -1,0 +1,15 @@
+{
+  "name": "totti-time",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+
+  // Published on every host interface, so the phone on the home network can
+  // open http://<computer-ip>:8000 while `python3 -m http.server` runs inside.
+  "appPort": ["8000:8000"],
+
+  "postCreateCommand": "node -v && eslint -v && python3 -V && chromium --version",
+
+  "customizations": {
+    "jetbrains": { "backend": "PyCharm" }
+  }
+}
